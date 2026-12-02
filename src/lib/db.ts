@@ -163,6 +163,32 @@ function initSchema(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_volunteers_email ON volunteer_applications(email);
     CREATE INDEX IF NOT EXISTS idx_volunteers_submitted ON volunteer_applications(submitted_at DESC);
     CREATE INDEX IF NOT EXISTS idx_volunteers_status ON volunteer_applications(status);
+
+    CREATE TABLE IF NOT EXISTS general_inquiries (
+      inquiry_id TEXT PRIMARY KEY,
+      sender_name TEXT NOT NULL,
+      sender_email TEXT NOT NULL,
+      contact_number TEXT,
+      organization_name TEXT,
+      inquiry_type TEXT NOT NULL DEFAULT 'GENERAL' CHECK (
+        inquiry_type IN ('GENERAL', 'SPONSORSHIP', 'PARTNERSHIP', 'DONATION', 'FEEDBACK')
+      ),
+      subject TEXT NOT NULL,
+      message_content TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'NEW' CHECK (
+        status IN ('NEW', 'IN_PROGRESS', 'RESOLVED', 'SPAM')
+      ),
+      internal_notes TEXT,
+      assigned_to TEXT,
+      resolved_at TEXT,
+      submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (assigned_to) REFERENCES users(user_id) ON DELETE SET NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_inquiries_status_date ON general_inquiries(status, submitted_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_inquiries_type_status ON general_inquiries(inquiry_type, status);
+    CREATE INDEX IF NOT EXISTS idx_inquiries_email ON general_inquiries(sender_email);
   `);
 }
 
