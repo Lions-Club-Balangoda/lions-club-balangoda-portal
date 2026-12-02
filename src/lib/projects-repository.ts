@@ -17,6 +17,7 @@ interface RawProjectRow {
   summary: string;
   description: string;
   coverImageUrl: string | null;
+  coverAssetId: string | null;
   eventDate: string;
   location: string;
   status: ContentStatus;
@@ -65,6 +66,7 @@ export function searchPublishedProjects(
         summary,
         description,
         cover_image_url AS coverImageUrl,
+        cover_asset_id AS coverAssetId,
         event_date AS eventDate,
         location,
         status,
@@ -112,6 +114,7 @@ export function searchPublishedProjects(
       summary: row.summary,
       description: row.description,
       coverImageUrl: row.coverImageUrl,
+      coverAssetId: row.coverAssetId ?? null,
       eventDate: row.eventDate,
       location: row.location,
       status: row.status,
@@ -157,6 +160,7 @@ export function getPublishedProjectBySlug(slug: string, customDb?: DatabaseSync)
         p.summary,
         p.description,
         p.cover_image_url AS coverImageUrl,
+        p.cover_asset_id AS coverAssetId,
         p.event_date AS eventDate,
         p.location,
         p.status,
@@ -244,6 +248,7 @@ export function getPublishedProjectBySlug(slug: string, customDb?: DatabaseSync)
       summary: row.summary,
       description: sanitizeProjectDescription(row.description),
       coverImageUrl: row.coverImageUrl,
+      coverAssetId: row.coverAssetId ?? null,
       eventDate: row.eventDate,
       location: row.location,
       status: row.status,
@@ -271,10 +276,12 @@ export interface CreateProjectInput {
   eventDate: string;
   location: string;
   coverImageUrl?: string | null;
+  coverAssetId?: string | null;
   status?: ContentStatus;
   slug?: string;
   photos?: string[];
   impactMetrics?: ProjectImpactMetric[];
+  rejectDuplicateSlug?: boolean;
 }
 
 export interface UpdateProjectInput {
@@ -285,10 +292,172 @@ export interface UpdateProjectInput {
   eventDate?: string;
   location?: string;
   coverImageUrl?: string | null;
+  coverAssetId?: string | null;
   status?: ContentStatus;
   slug?: string;
   photos?: string[];
   impactMetrics?: ProjectImpactMetric[];
+  rejectDuplicateSlug?: boolean;
+}
+
+export interface CreateProjectOptions {
+  rejectDuplicateSlug?: boolean;
+}
+
+export interface UpdateProjectOptions {
+  rejectDuplicateSlug?: boolean;
+}
+
+/**
+ * Domain error thrown when the authenticated author does not exist in the users table.
+ */
+export class ProjectAuthorNotFoundError extends Error {
+  constructor(
+    message = 'Your signed-in account is not registered in the database. Please sign in with a valid officer account.'
+  ) {
+    super(message);
+    this.name = 'ProjectAuthorNotFoundError';
+  }
+}
+
+/**
+ * Domain error thrown when a project slug collides with an existing record.
+ */
+export class ProjectDuplicateSlugError extends Error {
+  constructor(message = 'A project with this slug already exists.') {
+    super(message);
+    this.name = 'ProjectDuplicateSlugError';
+  }
+}
+
+/**
+ * Domain error thrown when a referenced cover media asset does not exist in media_assets.
+ */
+export class ProjectMediaAssetNotFoundError extends Error {
+  constructor(
+    message = 'The referenced cover image asset does not exist. Please upload the image again.'
+  ) {
+    super(message);
+    this.name = 'ProjectMediaAssetNotFoundError';
+  }
+}
+
+/**
+ * Verifies whether an author user_id exists in the users table.
+ */
+export function verifyProjectAuthorExists(authorId: string, customDb?: DatabaseSync): boolean {
+  if (!authorId || typeof authorId !== 'string' || !authorId.trim()) {
+    return false;
+  }
+
+  try {
+    const db = customDb || defaultProjectsDb || getDatabase();
+    const row = db
+      .prepare('SELECT user_id FROM users WHERE user_id = ? LIMIT 1')
+      .get(authorId.trim());
+    return Boolean(row);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Verifies whether a media assetId exists in the media_assets table.
+ */
+export function verifyMediaAssetExists(assetId: string, customDb?: DatabaseSync): boolean {
+  if (!assetId || typeof assetId !== 'string' || !assetId.trim()) {
+    return false;
+  }
+
+  try {
+    const db = customDb || defaultProjectsDb || getDatabase();
+    const row = db
+      .prepare('SELECT asset_id FROM media_assets WHERE asset_id = ? LIMIT 1')
+      .get(assetId.trim());
+    return Boolean(row);
+  } catch {
+    return false;
+  }
+}
+
+function rethrowMappedProjectWriteError(
+  dbErr: unknown,
+  context: { db: DatabaseSync; authorId?: string; coverAssetId?: string | null }
+): never {
+  if (
+    dbErr instanceof ProjectAuthorNotFoundError ||
+    dbErr instanceof ProjectDuplicateSlugError ||
+    dbErr instanceof ProjectMediaAssetNotFoundError
+  ) {
+    throw dbErr;
+  }
+
+  const msg = dbErr instanceof Error ? dbErr.message : String(dbErr);
+  if (msg.includes('UNIQUE constraint failed: projects.slug')) {
+    throw new ProjectDuplicateSlugError();
+  }
+  if (msg.includes('FOREIGN KEY constraint failed')) {
+    if (context.authorId && !verifyProjectAuthorExists(context.authorId, context.db)) {
+      throw new ProjectAuthorNotFoundError();
+    }
+    if (context.coverAssetId && !verifyMediaAssetExists(context.coverAssetId, context.db)) {
+      throw new ProjectMediaAssetNotFoundError();
+    }
+    throw new Error('A referenced database record was not found.');
+  }
+
+  throw dbErr;
+}
+
+/**
+ * Executes a synchronous SQLite write workflow atomically using a savepoint transaction.
+ * Works both as a top-level transaction and when nested inside an existing transaction,
+ * rolling back all changes if any statement fails.
+ */
+function runInTransaction<T>(db: DatabaseSync, work: () => T): T {
+  const savepoint = `sp_proj_${crypto.randomBytes(6).toString('hex')}`;
+  db.exec(`SAVEPOINT ${savepoint}`);
+
+  try {
+    const result = work();
+    db.exec(`RELEASE SAVEPOINT ${savepoint}`);
+    return result;
+  } catch (err) {
+    try {
+      db.exec(`ROLLBACK TO SAVEPOINT ${savepoint}; RELEASE SAVEPOINT ${savepoint};`);
+    } catch {
+      // Ignore rollback cleanup failure if SQLite already aborted the transaction
+    }
+    throw err;
+  }
+}
+
+/**
+ * Checks whether a project slug already exists in the database.
+ * If excludeProjectId is passed, ignores that project (useful for edits).
+ */
+export function checkProjectSlugExists(
+  slug: string,
+  excludeProjectId?: string,
+  customDb?: DatabaseSync
+): boolean {
+  if (!slug || typeof slug !== 'string') return false;
+  const cleanSlug = sanitizeSlug(slug);
+  if (!cleanSlug) return false;
+
+  try {
+    const db = customDb || defaultProjectsDb || getDatabase();
+    if (excludeProjectId) {
+      const row = db
+        .prepare('SELECT project_id FROM projects WHERE slug = ? AND project_id != ? LIMIT 1')
+        .get(cleanSlug, excludeProjectId);
+      return Boolean(row);
+    }
+    const row = db.prepare('SELECT project_id FROM projects WHERE slug = ? LIMIT 1').get(cleanSlug);
+    return Boolean(row);
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -306,6 +475,7 @@ export function getProjectById(id: string, customDb?: DatabaseSync): Project | n
         p.summary,
         p.description,
         p.cover_image_url AS coverImageUrl,
+        p.cover_asset_id AS coverAssetId,
         p.event_date AS eventDate,
         p.location,
         p.status,
@@ -381,6 +551,7 @@ export function getProjectById(id: string, customDb?: DatabaseSync): Project | n
       summary: row.summary,
       description: sanitizeProjectDescription(row.description),
       coverImageUrl: row.coverImageUrl,
+      coverAssetId: row.coverAssetId ?? null,
       eventDate: row.eventDate,
       location: row.location,
       status: row.status,
@@ -417,6 +588,7 @@ export function getAllProjectsForAdmin(
         p.summary,
         p.description,
         p.cover_image_url AS coverImageUrl,
+        p.cover_asset_id AS coverAssetId,
         p.event_date AS eventDate,
         p.location,
         p.status,
@@ -461,6 +633,7 @@ export function getAllProjectsForAdmin(
       summary: r.summary,
       description: r.description,
       coverImageUrl: r.coverImageUrl,
+      coverAssetId: r.coverAssetId ?? null,
       eventDate: r.eventDate,
       location: r.location,
       status: r.status,
@@ -482,13 +655,28 @@ export function getAllProjectsForAdmin(
 export function createProject(
   input: CreateProjectInput,
   authorId: string,
-  customDb?: DatabaseSync
+  customDb?: DatabaseSync,
+  options?: CreateProjectOptions
 ): Project {
   if (!input.title || !input.title.trim()) {
     throw new Error('Validation error: Project title is required.');
   }
 
   const db = customDb || defaultProjectsDb || getDatabase();
+
+  if (!verifyProjectAuthorExists(authorId, db)) {
+    throw new ProjectAuthorNotFoundError();
+  }
+
+  const normalizedCoverAssetId =
+    typeof input.coverAssetId === 'string' && input.coverAssetId.trim()
+      ? input.coverAssetId.trim()
+      : null;
+
+  if (normalizedCoverAssetId && !verifyMediaAssetExists(normalizedCoverAssetId, db)) {
+    throw new ProjectMediaAssetNotFoundError();
+  }
+
   const projectId = 'proj-' + crypto.randomUUID();
 
   // Generate and sanitize unique slug
@@ -497,84 +685,99 @@ export function createProject(
     baseSlug = `project-${Date.now()}`;
   }
 
-  // Ensure unique slug
-  let slug = baseSlug;
-  const existing = db.prepare('SELECT project_id FROM projects WHERE slug = ?').get(slug);
-  if (existing) {
-    slug = `${baseSlug}-${crypto.randomBytes(3).toString('hex')}`;
-  }
-
+  const shouldRejectDuplicate = Boolean(options?.rejectDuplicateSlug || input.rejectDuplicateSlug);
   const status = input.status || 'DRAFT';
   const publishedAt = status === 'PUBLISHED' ? new Date().toISOString() : null;
   const sanitizedDescription = sanitizeProjectDescription(input.description || '');
 
-  const insertStmt = db.prepare(`
-    INSERT INTO projects (
-      project_id, title, slug, category, summary, description,
-      cover_image_url, event_date, location, status, published_at, author_id
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `);
-
-  insertStmt.run(
-    projectId,
-    input.title.trim(),
-    slug,
-    input.category || 'OTHER',
-    input.summary?.trim() || '',
-    sanitizedDescription,
-    input.coverImageUrl || null,
-    input.eventDate || new Date().toISOString().split('T')[0],
-    input.location?.trim() || 'Balangoda',
-    status,
-    publishedAt,
-    authorId
-  );
-
-  // Insert gallery photos if provided
-  if (input.photos && Array.isArray(input.photos)) {
-    const photoStmt = db.prepare(`
-      INSERT INTO project_gallery (image_id, project_id, image_url, caption, display_order, is_cover)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `);
-    input.photos.forEach((photoUrl, idx) => {
-      if (photoUrl && typeof photoUrl === 'string') {
-        photoStmt.run(
-          'gal-' + crypto.randomUUID(),
-          projectId,
-          photoUrl.trim(),
-          null,
-          idx,
-          idx === 0 ? 1 : 0
-        );
+  try {
+    return runInTransaction(db, () => {
+      // Check unique slug inside the write transaction
+      let slug = baseSlug;
+      const existing = db.prepare('SELECT project_id FROM projects WHERE slug = ?').get(slug);
+      if (existing) {
+        if (shouldRejectDuplicate) {
+          throw new ProjectDuplicateSlugError();
+        }
+        slug = `${baseSlug}-${crypto.randomBytes(3).toString('hex')}`;
       }
-    });
-  }
 
-  // Insert impact metrics if provided
-  if (input.impactMetrics && Array.isArray(input.impactMetrics)) {
-    const metricStmt = db.prepare(`
-      INSERT INTO project_impact_metrics (metric_id, project_id, label, metric_value, prefix, suffix, display_order)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `);
-    input.impactMetrics.forEach((m, idx) => {
-      metricStmt.run(
-        'met-' + crypto.randomUUID(),
+      const insertStmt = db.prepare(`
+        INSERT INTO projects (
+          project_id, title, slug, category, summary, description,
+          cover_image_url, cover_asset_id, event_date, location, status, published_at, author_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+
+      insertStmt.run(
         projectId,
-        m.label,
-        m.value,
-        m.prefix || null,
-        m.suffix || null,
-        idx
+        input.title.trim(),
+        slug,
+        input.category || 'OTHER',
+        input.summary?.trim() || '',
+        sanitizedDescription,
+        input.coverImageUrl || null,
+        normalizedCoverAssetId,
+        input.eventDate || new Date().toISOString().split('T')[0],
+        input.location?.trim() || 'Balangoda',
+        status,
+        publishedAt,
+        authorId
       );
+
+      // Insert gallery photos if provided
+      if (input.photos && Array.isArray(input.photos)) {
+        const photoStmt = db.prepare(`
+          INSERT INTO project_gallery (image_id, project_id, image_url, caption, display_order, is_cover)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `);
+        input.photos.forEach((photoUrl, idx) => {
+          if (photoUrl && typeof photoUrl === 'string') {
+            photoStmt.run(
+              'gal-' + crypto.randomUUID(),
+              projectId,
+              photoUrl.trim(),
+              null,
+              idx,
+              idx === 0 ? 1 : 0
+            );
+          }
+        });
+      }
+
+      // Insert impact metrics if provided
+      if (input.impactMetrics && Array.isArray(input.impactMetrics)) {
+        const metricStmt = db.prepare(`
+          INSERT INTO project_impact_metrics (metric_id, project_id, label, metric_value, prefix, suffix, display_order)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+        `);
+        input.impactMetrics.forEach((m, idx) => {
+          metricStmt.run(
+            'met-' + crypto.randomUUID(),
+            projectId,
+            m.label,
+            m.value,
+            m.prefix || null,
+            m.suffix || null,
+            idx
+          );
+        });
+      }
+
+      const created = getProjectById(projectId, db);
+      if (!created) {
+        throw new Error('Failed to retrieve newly created project.');
+      }
+
+      return created;
+    });
+  } catch (dbErr: unknown) {
+    rethrowMappedProjectWriteError(dbErr, {
+      db,
+      authorId,
+      coverAssetId: normalizedCoverAssetId,
     });
   }
-
-  const created = getProjectById(projectId, db);
-  if (!created) {
-    throw new Error('Failed to retrieve newly created project.');
-  }
-
-  return created;
 }
 
 /**
@@ -583,7 +786,8 @@ export function createProject(
 export function updateProject(
   id: string,
   input: UpdateProjectInput,
-  customDb?: DatabaseSync
+  customDb?: DatabaseSync,
+  options?: UpdateProjectOptions
 ): Project | null {
   const db = customDb || defaultProjectsDb || getDatabase();
   const existing = getProjectById(id, db);
@@ -599,8 +803,17 @@ export function updateProject(
     params.push(input.title.trim());
   }
 
+  const shouldRejectDuplicate = options?.rejectDuplicateSlug ?? input.rejectDuplicateSlug ?? true;
+
   if (input.slug !== undefined) {
     const cleanSlug = sanitizeSlug(input.slug);
+    if (!cleanSlug) {
+      throw new Error('Validation error: Project slug cannot be empty.');
+    }
+    const isDuplicate = checkProjectSlugExists(cleanSlug, id, db);
+    if (isDuplicate && shouldRejectDuplicate) {
+      throw new Error('A project with this slug already exists.');
+    }
     updates.push('slug = ?');
     params.push(cleanSlug);
   }
@@ -625,6 +838,23 @@ export function updateProject(
     params.push(input.coverImageUrl);
   }
 
+  let normalizedUpdateCoverAssetId: string | null = null;
+  if (input.coverAssetId !== undefined) {
+    normalizedUpdateCoverAssetId =
+      typeof input.coverAssetId === 'string' && input.coverAssetId.trim()
+        ? input.coverAssetId.trim()
+        : null;
+    if (normalizedUpdateCoverAssetId && !verifyMediaAssetExists(normalizedUpdateCoverAssetId, db)) {
+      throw new ProjectMediaAssetNotFoundError();
+    }
+    updates.push('cover_asset_id = ?');
+    params.push(normalizedUpdateCoverAssetId);
+  } else if (input.coverImageUrl === null) {
+    // Clear cover_asset_id automatically when coverImageUrl is explicitly removed
+    updates.push('cover_asset_id = ?');
+    params.push(null);
+  }
+
   if (input.eventDate !== undefined) {
     updates.push('event_date = ?');
     params.push(input.eventDate);
@@ -646,54 +876,63 @@ export function updateProject(
 
   updates.push('updated_at = CURRENT_TIMESTAMP');
 
-  if (updates.length > 0) {
-    params.push(id);
-    const sql = `UPDATE projects SET ${updates.join(', ')} WHERE project_id = ?`;
-    db.prepare(sql).run(...params);
-  }
-
-  // Update gallery if photos are passed
-  if (input.photos !== undefined && Array.isArray(input.photos)) {
-    db.prepare('DELETE FROM project_gallery WHERE project_id = ?').run(id);
-    const photoStmt = db.prepare(`
-      INSERT INTO project_gallery (image_id, project_id, image_url, caption, display_order, is_cover)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `);
-    input.photos.forEach((photoUrl, idx) => {
-      if (photoUrl && typeof photoUrl === 'string') {
-        photoStmt.run(
-          'gal-' + crypto.randomUUID(),
-          id,
-          photoUrl.trim(),
-          null,
-          idx,
-          idx === 0 ? 1 : 0
-        );
+  try {
+    return runInTransaction(db, () => {
+      if (updates.length > 0) {
+        params.push(id);
+        const sql = `UPDATE projects SET ${updates.join(', ')} WHERE project_id = ?`;
+        db.prepare(sql).run(...params);
       }
+
+      // Update gallery if photos are passed
+      if (input.photos !== undefined && Array.isArray(input.photos)) {
+        db.prepare('DELETE FROM project_gallery WHERE project_id = ?').run(id);
+        const photoStmt = db.prepare(`
+          INSERT INTO project_gallery (image_id, project_id, image_url, caption, display_order, is_cover)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `);
+        input.photos.forEach((photoUrl, idx) => {
+          if (photoUrl && typeof photoUrl === 'string') {
+            photoStmt.run(
+              'gal-' + crypto.randomUUID(),
+              id,
+              photoUrl.trim(),
+              null,
+              idx,
+              idx === 0 ? 1 : 0
+            );
+          }
+        });
+      }
+
+      // Update metrics if passed
+      if (input.impactMetrics !== undefined && Array.isArray(input.impactMetrics)) {
+        db.prepare('DELETE FROM project_impact_metrics WHERE project_id = ?').run(id);
+        const metricStmt = db.prepare(`
+          INSERT INTO project_impact_metrics (metric_id, project_id, label, metric_value, prefix, suffix, display_order)
+          VALUES (?, ?, ?, ?, ?, ?, ?)
+        `);
+        input.impactMetrics.forEach((m, idx) => {
+          metricStmt.run(
+            'met-' + crypto.randomUUID(),
+            id,
+            m.label,
+            m.value,
+            m.prefix || null,
+            m.suffix || null,
+            idx
+          );
+        });
+      }
+
+      return getProjectById(id, db);
+    });
+  } catch (dbErr: unknown) {
+    rethrowMappedProjectWriteError(dbErr, {
+      db,
+      coverAssetId: normalizedUpdateCoverAssetId,
     });
   }
-
-  // Update metrics if passed
-  if (input.impactMetrics !== undefined && Array.isArray(input.impactMetrics)) {
-    db.prepare('DELETE FROM project_impact_metrics WHERE project_id = ?').run(id);
-    const metricStmt = db.prepare(`
-      INSERT INTO project_impact_metrics (metric_id, project_id, label, metric_value, prefix, suffix, display_order)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `);
-    input.impactMetrics.forEach((m, idx) => {
-      metricStmt.run(
-        'met-' + crypto.randomUUID(),
-        id,
-        m.label,
-        m.value,
-        m.prefix || null,
-        m.suffix || null,
-        idx
-      );
-    });
-  }
-
-  return getProjectById(id, db);
 }
 
 /**

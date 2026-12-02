@@ -2,6 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { NextRequest } from 'next/server.js';
+import { middleware } from '../src/middleware.ts';
 
 // Import CSRF, Headers, Sanitization, and Safe Error modules
 import {
@@ -164,6 +166,100 @@ describe('Security Architecture & Defensive Hardening Suite (SEC-01, SEC-02, SEC
         'Doc must document the distinction with browser ambient credentials'
       );
       assert.ok(content.includes('SEC-05'), 'Doc must reference SEC-05 compliance');
+    });
+
+    it('Edge Runtime compatibility: csrf, headers, and middleware avoid Node.js crypto and Buffer APIs', () => {
+      const edgeFiles = [
+        'src/lib/security/csrf.ts',
+        'src/lib/security/headers.ts',
+        'src/middleware.ts',
+      ];
+
+      for (const relPath of edgeFiles) {
+        const src = fs.readFileSync(path.join(process.cwd(), relPath), 'utf8');
+        assert.strictEqual(
+          /['"]node:crypto['"]|from\s+['"]crypto['"]|require\(['"]crypto['"]\)/.test(src),
+          false,
+          `${relPath} must not import Node.js crypto so Edge middleware stays compatible`
+        );
+        assert.strictEqual(
+          /\bBuffer\.(?:from|alloc|allocUnsafe|byteLength|isBuffer|concat)\b|\bnew\s+Buffer\b/.test(
+            src
+          ),
+          false,
+          `${relPath} must not depend on Node.js Buffer global in Edge Runtime`
+        );
+      }
+
+      const csrfSrc = fs.readFileSync(path.join(process.cwd(), 'src/lib/security/csrf.ts'), 'utf8');
+      assert.ok(
+        csrfSrc.includes('getRandomValues'),
+        'csrf.ts must use Web Crypto getRandomValues for token generation'
+      );
+      assert.ok(
+        csrfSrc.includes('TextEncoder'),
+        'csrf.ts must use TextEncoder for Edge-compatible byte comparison'
+      );
+    });
+
+    it('generateCsrfToken produces valid 64-character lowercase hexadecimal tokens', () => {
+      for (let i = 0; i < 10; i++) {
+        const token = generateCsrfToken();
+        assert.match(token, /^[0-9a-f]{64}$/, 'Token must be 64 lowercase hex chars (32 bytes)');
+      }
+    });
+
+    it('verifyCsrfToken rejects single-character mismatches at start, middle, and end plus UTF-8 byte diffs', () => {
+      const token = generateCsrfToken();
+      const flipFirst = (token[0] === '0' ? '1' : '0') + token.slice(1);
+      const midIdx = 32;
+      const flipMiddle =
+        token.slice(0, midIdx) + (token[midIdx] === '0' ? '1' : '0') + token.slice(midIdx + 1);
+      const flipLast = token.slice(0, -1) + (token.at(-1) === '0' ? '1' : '0');
+
+      assert.strictEqual(verifyCsrfToken(flipFirst, token), false);
+      assert.strictEqual(verifyCsrfToken(flipMiddle, token), false);
+      assert.strictEqual(verifyCsrfToken(flipLast, token), false);
+      assert.strictEqual(verifyCsrfToken('ü'.repeat(32), 'u'.repeat(32)), false);
+      assert.strictEqual(verifyCsrfToken('ü'.repeat(32), 'ü'.repeat(32)), true);
+    });
+
+    it('middleware enforces CSRF and attaches security headers cleanly', async () => {
+      const token = generateCsrfToken();
+
+      const validGet = new NextRequest('http://localhost:3000/', {
+        method: 'GET',
+        headers: { host: 'localhost:3000' },
+      });
+      const getRes = middleware(validGet);
+      assert.strictEqual(getRes.status, 200);
+      assert.strictEqual(getRes.headers.get('X-Frame-Options'), 'DENY');
+      assert.strictEqual(getRes.headers.get('X-Content-Type-Options'), 'nosniff');
+
+      const invalidPost = new NextRequest('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `${CSRF_COOKIE_NAME}=${token}`,
+        },
+      });
+      const invalidRes = middleware(invalidPost);
+      assert.strictEqual(invalidRes.status, 403);
+      const invalidBody = await invalidRes.json();
+      assert.strictEqual(invalidBody.success, false);
+
+      const validPost = new NextRequest('http://localhost:3000/api/auth/login', {
+        method: 'POST',
+        headers: {
+          host: 'localhost:3000',
+          origin: 'http://localhost:3000',
+          cookie: `${CSRF_COOKIE_NAME}=${token}`,
+          [CSRF_HEADER_NAME]: token,
+        },
+      });
+      const validRes = middleware(validPost);
+      assert.strictEqual(validRes.status, 200);
     });
   });
 
