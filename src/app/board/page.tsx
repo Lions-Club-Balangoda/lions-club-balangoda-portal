@@ -35,7 +35,7 @@ async function BoardDirectoryContent({ searchParams }: BoardPageProps) {
     );
   }
 
-  const allMembers = SEED_EXECUTIVE_MEMBERS.filter((m) => m.status === 'ACTIVE');
+  const allMembers = getAllActiveBoardMembers();
 
   return (
     <BoardDirectory
