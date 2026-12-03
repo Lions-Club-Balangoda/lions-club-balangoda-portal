@@ -312,3 +312,262 @@ export function getBoardDirectoryFromDb(customDb?: DatabaseSync): BoardDirectory
   const members = getExecutiveMembersFromDb(undefined, customDb);
   return { terms, members };
 }
+
+/**
+ * Retrieves all active board members across all terms for public directory filtering.
+ * Strips contactEmail so it is not exposed publicly unless explicitly allowed.
+ */
+export function getAllActiveBoardMembers(customDb?: DatabaseSync): ExecutiveMember[] {
+  try {
+    const db = customDb || getDatabase();
+    const sql = `
+      SELECT
+        member_id AS memberId,
+        term_id AS termId,
+        full_name AS fullName,
+        designation,
+        lion_title AS lionTitle,
+        bio,
+        profile_image_url AS profileImageUrl,
+        NULL AS contactEmail,
+        contact_phone AS contactPhone,
+        display_order AS displayOrder,
+        status
+      FROM executive_members
+      WHERE status = ?
+      ORDER BY term_id DESC, display_order ASC
+    `;
+    const rows = query<RawExecutiveMemberRow>(sql, ['ACTIVE'], db);
+    return rows.map(mapMemberRow);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Unknown database error';
+    console.error('[BoardRepository] Error fetching all active board members:', message);
+    return SEED_EXECUTIVE_MEMBERS.filter((m) => m.status === 'ACTIVE').map((m) => ({
+      ...m,
+      contactEmail: null,
+    }));
+  }
+}
+
+export interface CreateBoardMemberInput {
+  fullName: string;
+  designation: string;
+  termId: string;
+  lionTitle?: string | null;
+  bio?: string | null;
+  profileImageUrl?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  displayOrder?: number;
+  status?: MemberStatus;
+}
+
+export interface UpdateBoardMemberInput {
+  fullName?: string;
+  designation?: string;
+  termId?: string;
+  lionTitle?: string | null;
+  bio?: string | null;
+  profileImageUrl?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+  displayOrder?: number;
+  status?: MemberStatus;
+}
+
+/**
+ * Ensures a board_terms row exists for the given termId (e.g. "2026-2027").
+ */
+function ensureBoardTermExists(termId: string, db: DatabaseSync): void {
+  const existing = query<{ termId: string }>(
+    'SELECT term_id AS termId FROM board_terms WHERE term_id = ?',
+    [termId],
+    db
+  );
+  if (existing.length > 0) return;
+
+  const [startYear, endYear] = termId.split('-');
+  const termLabel = `Lionistic Year ${startYear}/${endYear}`;
+  const startDate = `${startYear}-07-01`;
+  const endDate = `${endYear}-06-30`;
+
+  db.prepare(
+    `INSERT INTO board_terms (term_id, term_label, start_date, end_date, is_current)
+     VALUES (?, ?, ?, ?, 0)`
+  ).run(termId, termLabel, startDate, endDate);
+}
+
+/**
+ * Lists all board terms for admin management.
+ */
+export function getAllBoardTermsForAdmin(customDb?: DatabaseSync): BoardTerm[] {
+  const db = customDb || getDatabase();
+  const rows = query<RawBoardTermRow>(
+    `SELECT
+      term_id AS termId,
+      term_label AS termLabel,
+      start_date AS startDate,
+      end_date AS endDate,
+      is_current AS isCurrent,
+      theme
+    FROM board_terms
+    ORDER BY start_date DESC`,
+    [],
+    db
+  );
+  return rows.map(mapTermRow);
+}
+
+/**
+ * Lists all executive board members (ACTIVE & INACTIVE) for admin management.
+ */
+export function getAllBoardMembersForAdmin(customDb?: DatabaseSync): ExecutiveMember[] {
+  const db = customDb || getDatabase();
+  const rows = query<RawExecutiveMemberRow>(
+    `SELECT
+      member_id AS memberId,
+      term_id AS termId,
+      full_name AS fullName,
+      designation,
+      lion_title AS lionTitle,
+      bio,
+      profile_image_url AS profileImageUrl,
+      contact_email AS contactEmail,
+      contact_phone AS contactPhone,
+      display_order AS displayOrder,
+      status
+    FROM executive_members
+    ORDER BY term_id DESC, display_order ASC, full_name ASC`,
+    [],
+    db
+  );
+  return rows.map(mapMemberRow);
+}
+
+/**
+ * Retrieves a single executive board member by ID.
+ */
+export function getBoardMemberById(
+  id: string,
+  customDb?: DatabaseSync
+): ExecutiveMember | null {
+  const db = customDb || getDatabase();
+  const rows = query<RawExecutiveMemberRow>(
+    `SELECT
+      member_id AS memberId,
+      term_id AS termId,
+      full_name AS fullName,
+      designation,
+      lion_title AS lionTitle,
+      bio,
+      profile_image_url AS profileImageUrl,
+      contact_email AS contactEmail,
+      contact_phone AS contactPhone,
+      display_order AS displayOrder,
+      status
+    FROM executive_members
+    WHERE member_id = ?`,
+    [id],
+    db
+  );
+  if (rows.length === 0) return null;
+  return mapMemberRow(rows[0]);
+}
+
+/**
+ * Creates a new executive board member record.
+ */
+export function createBoardMember(
+  input: CreateBoardMemberInput,
+  customDb?: DatabaseSync
+): ExecutiveMember {
+  const db = customDb || getDatabase();
+  ensureBoardTermExists(input.termId, db);
+
+  const memberId = `mem_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const now = new Date().toISOString();
+
+  db.prepare(
+    `INSERT INTO executive_members (
+      member_id, term_id, full_name, designation, lion_title,
+      bio, profile_image_url, contact_email, contact_phone,
+      display_order, status, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  ).run(
+    memberId,
+    input.termId,
+    input.fullName,
+    input.designation,
+    input.lionTitle ?? null,
+    input.bio ?? null,
+    input.profileImageUrl ?? null,
+    input.contactEmail ?? null,
+    input.contactPhone ?? null,
+    input.displayOrder ?? 0,
+    input.status ?? 'ACTIVE',
+    now,
+    now
+  );
+
+  return getBoardMemberById(memberId, db)!;
+}
+
+/**
+ * Updates an existing executive board member record.
+ */
+export function updateBoardMember(
+  id: string,
+  input: UpdateBoardMemberInput,
+  customDb?: DatabaseSync
+): ExecutiveMember | null {
+  const db = customDb || getDatabase();
+  const existing = getBoardMemberById(id, db);
+  if (!existing) return null;
+
+  const nextTermId = input.termId ?? existing.termId;
+  ensureBoardTermExists(nextTermId, db);
+
+  const now = new Date().toISOString();
+
+  db.prepare(
+    `UPDATE executive_members SET
+      term_id = ?,
+      full_name = ?,
+      designation = ?,
+      lion_title = ?,
+      bio = ?,
+      profile_image_url = ?,
+      contact_email = ?,
+      contact_phone = ?,
+      display_order = ?,
+      status = ?,
+      updated_at = ?
+    WHERE member_id = ?`
+  ).run(
+    nextTermId,
+    input.fullName ?? existing.fullName,
+    input.designation ?? existing.designation,
+    input.lionTitle !== undefined ? input.lionTitle : (existing.lionTitle ?? null),
+    input.bio !== undefined ? input.bio : (existing.bio ?? null),
+    input.profileImageUrl !== undefined
+      ? input.profileImageUrl
+      : (existing.profileImageUrl ?? null),
+    input.contactEmail !== undefined ? input.contactEmail : (existing.contactEmail ?? null),
+    input.contactPhone !== undefined ? input.contactPhone : (existing.contactPhone ?? null),
+    input.displayOrder !== undefined ? input.displayOrder : existing.displayOrder,
+    input.status ?? existing.status,
+    now,
+    id
+  );
+
+  return getBoardMemberById(id, db);
+}
+
+/**
+ * Permanently deletes an executive board member record.
+ */
+export function deleteBoardMember(id: string, customDb?: DatabaseSync): boolean {
+  const db = customDb || getDatabase();
+  const result = db.prepare('DELETE FROM executive_members WHERE member_id = ?').run(id);
+  return Number(result.changes) > 0;
+}

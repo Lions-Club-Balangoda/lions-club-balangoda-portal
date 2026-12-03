@@ -1,7 +1,7 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { BoardDirectory } from '../../components/board/BoardDirectory.tsx';
-import { getBoardDirectoryData } from '../../lib/board-repository.ts';
+import { getBoardDirectoryData, getAllActiveBoardMembers } from '../../lib/board-repository.ts';
 import { SEED_BOARD_TERMS, SEED_EXECUTIVE_MEMBERS } from '../../data/mock-board.ts';
 import { resolveBoardDirectoryState } from '../../lib/board.ts';
 import type { BoardDirectoryViewModel } from '../../types/board.ts';
