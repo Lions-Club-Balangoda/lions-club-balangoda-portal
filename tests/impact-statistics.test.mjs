@@ -7,6 +7,8 @@
 
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 import { createTestDatabase, initSchema } from '../src/lib/db.ts';
@@ -16,6 +18,12 @@ import {
   getVerifiedImpactStatistics,
   setImpactStatisticsDatabase,
 } from '../src/lib/impact-statistics-repository.ts';
+import {
+  interpolateCounterValue,
+  shouldAnimateCounter,
+  runCounterAnimation,
+} from '../src/lib/impact-counter-animation.ts';
+import { SERVICE_PILLARS } from '../src/data/club-pillars.ts';
 
 function insertStatRow(
   db,
@@ -481,6 +489,209 @@ describe('Verified Impact Statistics Phase 1 [LBW-57]', () => {
       } finally {
         brokenDb.close();
       }
+    });
+  });
+});
+
+describe('Verified Impact Statistics Phase 2 [LBW-57]', () => {
+  describe('Behavioral Counter Animation, Reduced Motion, Fallback & Cleanup Tests', () => {
+    it('disables counter animation when prefers-reduced-motion is enabled, IntersectionObserver is unavailable, or verified value is 0', () => {
+      assert.strictEqual(
+        shouldAnimateCounter({
+          targetValue: 1250,
+          prefersReducedMotion: true,
+          hasIntersectionObserver: true,
+        }),
+        false
+      );
+      assert.strictEqual(
+        shouldAnimateCounter({
+          targetValue: 1250,
+          prefersReducedMotion: false,
+          hasIntersectionObserver: false,
+        }),
+        false
+      );
+      assert.strictEqual(
+        shouldAnimateCounter({
+          targetValue: 0,
+          prefersReducedMotion: false,
+          hasIntersectionObserver: true,
+        }),
+        false
+      );
+      assert.strictEqual(
+        shouldAnimateCounter({
+          targetValue: 1250,
+          prefersReducedMotion: false,
+          hasIntersectionObserver: true,
+        }),
+        true
+      );
+    });
+
+    it('animates from 0 to the exact final verified integer with affixes intact', () => {
+      assert.strictEqual(interpolateCounterValue(1250, 0), 0);
+      assert.strictEqual(interpolateCounterValue(1250, 1), 1250);
+      assert.strictEqual(interpolateCounterValue(1250, 1.5), 1250);
+
+      let clockMs = 0;
+      const updates = [];
+      let completedCount = 0;
+      const scheduled = [];
+
+      runCounterAnimation({
+        targetValue: 1250,
+        prefix: '>',
+        suffix: '+',
+        durationMs: 1000,
+        now: () => clockMs,
+        requestFrame: (cb) => {
+          scheduled.push(cb);
+          return scheduled.length;
+        },
+        cancelFrame: () => {},
+        onUpdate: (val) => updates.push(val),
+        onComplete: () => {
+          completedCount += 1;
+        },
+      });
+
+      assert.strictEqual(updates[0], '>0+');
+
+      // Mid-animation at 500ms -> easeOutCubic(0.5) = 0.875 -> Math.round(1250 * 0.875) = 1094
+      clockMs = 500;
+      scheduled.shift()(500);
+      assert.strictEqual(updates[updates.length - 1], '>1,094+');
+
+      // Completion at 1000ms -> exact final value
+      clockMs = 1000;
+      scheduled.shift()(1000);
+      assert.strictEqual(updates[updates.length - 1], '>1,250+');
+      assert.strictEqual(completedCount, 1);
+      assert.strictEqual(scheduled.length, 0);
+    });
+
+    it('stops immediately on cleanup or mid-animation reduced-motion toggle', () => {
+      let clockMs = 0;
+      const updates = [];
+      const cancelledHandles = [];
+      let nextHandle = 1;
+      const callbacks = new Map();
+
+      const controller = runCounterAnimation({
+        targetValue: 800,
+        prefix: null,
+        suffix: '+',
+        durationMs: 1000,
+        now: () => clockMs,
+        requestFrame: (cb) => {
+          const handle = nextHandle++;
+          callbacks.set(handle, cb);
+          return handle;
+        },
+        cancelFrame: (handle) => {
+          cancelledHandles.push(handle);
+          callbacks.delete(handle);
+        },
+        onUpdate: (val) => updates.push(val),
+      });
+
+      assert.strictEqual(updates[0], '0+');
+      clockMs = 200;
+      const firstCb = callbacks.get(1);
+      callbacks.delete(1);
+      firstCb(200);
+
+      // Simulate OS prefers-reduced-motion flipping true mid-animation
+      controller.completeImmediately();
+      assert.strictEqual(updates[updates.length - 1], '800+');
+      assert.ok(cancelledHandles.length >= 1, 'Pending frame handle must be cancelled');
+
+      // Subsequent unmount cancel is idempotent
+      const countBeforeCancel = updates.length;
+      controller.cancel();
+      assert.strictEqual(updates.length, countBeforeCancel);
+    });
+
+    it('removes unverified numeric highlights from SERVICE_PILLARS while keeping non-empty qualitative text', () => {
+      for (const pillar of SERVICE_PILLARS) {
+        assert.ok(pillar.impactHighlight.length > 10);
+        assert.ok(
+          !/\d{3,}/.test(pillar.impactHighlight),
+          `Unexpected large number in ${pillar.id}`
+        );
+      }
+    });
+  });
+
+  describe('Static Source Assertions: Homepage Cache Components, Section & Counter Accessibility', () => {
+    const ROOT = process.cwd();
+    const PAGE_PATH = path.join(ROOT, 'src', 'app', 'page.tsx');
+    const SECTION_PATH = path.join(ROOT, 'src', 'components', 'home', 'ImpactMetricsSection.tsx');
+    const COUNTER_PATH = path.join(ROOT, 'src', 'components', 'home', 'ImpactCounterValue.tsx');
+    const PILLARS_PATH = path.join(ROOT, 'src', 'data', 'club-pillars.ts');
+
+    it('homepage uses connection() + Suspense under Cache Components without force-dynamic or fallback numbers', () => {
+      const pageSrc = fs.readFileSync(PAGE_PATH, 'utf8');
+
+      assert.ok(pageSrc.includes("import { connection } from 'next/server'"));
+      assert.ok(pageSrc.includes('await connection()'));
+      assert.ok(pageSrc.includes('<Suspense fallback={null}>'));
+      assert.ok(pageSrc.includes('getVerifiedImpactStatistics'));
+      assert.ok(!pageSrc.includes('force-dynamic'), 'Must not use dynamic = force-dynamic');
+      assert.ok(!pageSrc.includes('IMPACT_METRICS'));
+
+      // Verify preserved section ordering
+      const heroIdx = pageSrc.indexOf('<HeroSection');
+      const impactIdx = pageSrc.indexOf('<VerifiedImpactMetricsLoader');
+      const pillarsIdx = pageSrc.indexOf('<ServicePillarsSection');
+      const missionIdx = pageSrc.indexOf('<MissionVisionSection');
+      const historyIdx = pageSrc.indexOf('<HistorySection');
+      assert.ok(heroIdx > -1 && heroIdx < impactIdx);
+      assert.ok(impactIdx < pillarsIdx && pillarsIdx < missionIdx && missionIdx < historyIdx);
+    });
+
+    it('ImpactMetricsSection hides empty dataset, adapts responsive grid 360px-1920px, and shields internal source references', () => {
+      const sectionSrc = fs.readFileSync(SECTION_PATH, 'utf8');
+
+      assert.ok(sectionSrc.includes('if (!metrics || metrics.length === 0)'));
+      assert.ok(sectionSrc.includes('return null;'));
+      assert.ok(!sectionSrc.includes('IMPACT_METRICS'));
+      assert.ok(sectionSrc.includes('formatImpactStatisticValue'));
+      assert.ok(sectionSrc.includes("|| '✨'"));
+      assert.ok(sectionSrc.includes('reportingPeriod'));
+      assert.ok(
+        !sectionSrc.includes('sourceReference'),
+        'Must not expose internal sourceReference documents on the client UI'
+      );
+      assert.ok(sectionSrc.includes('grid-cols-1'));
+      assert.ok(sectionSrc.includes('sm:grid-cols-2'));
+      assert.ok(sectionSrc.includes('lg:grid-cols-3'));
+      assert.ok(sectionSrc.includes('lg:grid-cols-4'));
+      assert.ok(sectionSrc.includes('overflow-x-hidden'));
+      assert.ok(sectionSrc.includes('aria-labelledby="impact-heading"'));
+    });
+
+    it('ImpactCounterValue exposes final value cleanly for SSR/SR and supports reduced-motion & cleanup', () => {
+      const counterSrc = fs.readFileSync(COUNTER_PATH, 'utf8');
+
+      assert.ok(counterSrc.includes("'use client'"));
+      assert.ok(counterSrc.includes('useState(formattedValue)'));
+      assert.ok(counterSrc.includes('<span className="sr-only">{formattedValue}</span>'));
+      assert.ok(counterSrc.includes('aria-hidden="true"'));
+      assert.ok(counterSrc.includes('invisible select-none'));
+      assert.ok(counterSrc.includes('tabular-nums'));
+      assert.ok(counterSrc.includes('IntersectionObserver'));
+      assert.ok(counterSrc.includes('prefers-reduced-motion: reduce'));
+      assert.ok(counterSrc.includes('removeEventListener'));
+      assert.ok(counterSrc.includes('observer?.disconnect()'));
+      assert.ok(counterSrc.includes('animationController?.cancel()'));
+    });
+
+    it('club-pillars.ts no longer exports hardcoded IMPACT_METRICS fallback', () => {
+      const pillarsSrc = fs.readFileSync(PILLARS_PATH, 'utf8');
+      assert.ok(!pillarsSrc.includes('IMPACT_METRICS'));
     });
   });
 });

@@ -1,6 +1,6 @@
 # Verified Impact Statistics — Data Provenance & Seed Procedure (LBW-57)
 
-**Status:** Active Procedure (No club-verified numerical statistics committed yet)  
+**Status:** Active Procedure (No club-verified numerical statistics committed yet)
 **Target Table:** `impact_statistics` (`database/migrations/001_initial_schema.sql` & `src/lib/db.ts`)
 
 ---
