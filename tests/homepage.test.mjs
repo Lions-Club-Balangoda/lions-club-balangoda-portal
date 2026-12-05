@@ -3,12 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import {
-  CLUB_MISSION_VISION,
-  SERVICE_PILLARS,
-  CLUB_HISTORY,
-  IMPACT_METRICS,
-} from '../src/data/club-pillars.ts';
+import { CLUB_MISSION_VISION, SERVICE_PILLARS, CLUB_HISTORY } from '../src/data/club-pillars.ts';
+import { getVerifiedImpactStatistics } from '../src/lib/impact-statistics-repository.ts';
+import { createTestDatabase } from '../src/lib/db.ts';
 import { CLUB_CONTACT_INFO } from '../src/data/navigation.ts';
 
 const rootDir = process.cwd();
@@ -101,25 +98,38 @@ describe('Public Homepage Story Test Suite (LBW-31, FR-01)', () => {
     });
   });
 
-  describe('AC1 & AC2: Community Impact Milestones', () => {
-    it('TC-HOME-007: Impact statistics match verified database seeds and milestones', () => {
-      assert.strictEqual(IMPACT_METRICS.length, 4, 'Must present 4 core impact metrics');
+  describe('AC1 & AC2: Community Impact Milestones (Verified DB-Backed)', () => {
+    it('TC-HOME-007: Homepage retrieves impact statistics from verified repository with no hardcoded mock fallback', () => {
+      const emptyDb = createTestDatabase();
+      try {
+        assert.deepStrictEqual(
+          getVerifiedImpactStatistics(emptyDb),
+          [],
+          'Empty database must return [] without falling back to hardcoded numbers'
+        );
+      } finally {
+        emptyDb.close();
+      }
 
-      const livesMetric = IMPACT_METRICS.find((m) => m.key === 'BENEFICIARIES_SERVED');
-      assert.ok(livesMetric, 'Must include BENEFICIARIES_SERVED');
-      assert.strictEqual(livesMetric.value, 15000);
+      const pagePath = path.join(rootDir, 'src', 'app', 'page.tsx');
+      const sectionPath = path.join(
+        rootDir,
+        'src',
+        'components',
+        'home',
+        'ImpactMetricsSection.tsx'
+      );
+      const pageContent = fs.readFileSync(pagePath, 'utf8');
+      const sectionContent = fs.readFileSync(sectionPath, 'utf8');
 
-      const visionMetric = IMPACT_METRICS.find((m) => m.key === 'VISION_SCREENINGS');
-      assert.ok(visionMetric, 'Must include VISION_SCREENINGS');
-      assert.strictEqual(visionMetric.value, 3500);
-
-      const treesMetric = IMPACT_METRICS.find((m) => m.key === 'TREES_PLANTED');
-      assert.ok(treesMetric, 'Must include TREES_PLANTED');
-      assert.strictEqual(treesMetric.value, 2000);
-
-      const projectsMetric = IMPACT_METRICS.find((m) => m.key === 'PROJECTS_COMPLETED');
-      assert.ok(projectsMetric, 'Must include PROJECTS_COMPLETED');
-      assert.strictEqual(projectsMetric.value, 120);
+      assert.ok(
+        pageContent.includes('getVerifiedImpactStatistics'),
+        'HomePage must load verified stats from impact-statistics-repository'
+      );
+      assert.ok(
+        !sectionContent.includes('IMPACT_METRICS'),
+        'ImpactMetricsSection must not import hardcoded IMPACT_METRICS'
+      );
     });
   });
 

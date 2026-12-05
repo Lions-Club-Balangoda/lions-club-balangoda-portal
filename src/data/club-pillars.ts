@@ -1,9 +1,4 @@
-import type {
-  ServicePillar,
-  ClubMissionVision,
-  ClubHistory,
-  ImpactMetric,
-} from '../types/homepage';
+import type { ServicePillar, ClubMissionVision, ClubHistory } from '../types/homepage';
 
 /**
  * Verified Club Mission, Vision & Purpose (Proposal Section 1.2, 1.10)
@@ -38,7 +33,7 @@ export const SERVICE_PILLARS: readonly ServicePillar[] = [
       'Diabetes Awareness & Blood Donation Drives',
     ],
     impactHighlight:
-      'Over 3,500 vision screenings and 300+ custom spectacles distributed annually.',
+      'Delivering free mobile vision screening camps, cataract surgery sponsorships, and custom eyeglasses across Balangoda.',
   },
   {
     id: 'pillar-education',
@@ -55,7 +50,8 @@ export const SERVICE_PILLARS: readonly ServicePillar[] = [
       'School Infrastructure & Science Lab Upgrades',
       'IT Literacy Workshops with University Students',
     ],
-    impactHighlight: 'Supported 1,200+ rural schoolchildren with annual learning materials.',
+    impactHighlight:
+      'Supporting rural schoolchildren with annual stationery distributions, scholarships, and digital literacy programs.',
   },
   {
     id: 'pillar-environment',
@@ -72,7 +68,8 @@ export const SERVICE_PILLARS: readonly ServicePillar[] = [
       'Plastic Waste Audits & School Eco-Clubs',
       'Organic Home Gardening & Food Security Programs',
     ],
-    impactHighlight: 'More than 2,000 native trees planted across watershed protection zones.',
+    impactHighlight:
+      'Conserving Balangoda ecosystems through native catchment reforestation and school eco-club initiatives.',
   },
   {
     id: 'pillar-relief',
@@ -89,7 +86,8 @@ export const SERVICE_PILLARS: readonly ServicePillar[] = [
       'Self-Employment Livelihood Seed Grants',
       'Safe Drinking Water Tanks for Mountain Villages',
     ],
-    impactHighlight: 'Over 15,000 community members assisted through grassroots relief operations.',
+    impactHighlight:
+      'Assisting vulnerable families across Sabaragamuwa through emergency flood relief, dry rations, and clean water access.',
   },
 ] as const;
 
@@ -108,41 +106,3 @@ export const CLUB_HISTORY: ClubHistory = {
     'Transparent Stewardship: Regular public reporting and audited financial records.',
   ],
 };
-
-/**
- * Verified Impact Metrics (Proposal Section 1.13, 3.2, Database Seeds)
- */
-export const IMPACT_METRICS: readonly ImpactMetric[] = [
-  {
-    key: 'BENEFICIARIES_SERVED',
-    label: 'Lives Impacted',
-    value: 15000,
-    formattedValue: '>15,000+',
-    description: 'Community members assisted across rural health, education, and relief camps.',
-    iconName: 'Users',
-  },
-  {
-    key: 'VISION_SCREENINGS',
-    label: 'Free Vision Screenings',
-    value: 3500,
-    formattedValue: '3,500+',
-    description: 'Children, elders, and plantation workers tested with free eyeglasses provided.',
-    iconName: 'Eye',
-  },
-  {
-    key: 'TREES_PLANTED',
-    label: 'Native Trees Planted',
-    value: 2000,
-    formattedValue: '2,000+',
-    description: 'Planted across catchment basins in the Balangoda and Sabaragamuwa hills.',
-    iconName: 'TreePine',
-  },
-  {
-    key: 'PROJECTS_COMPLETED',
-    label: 'Community Projects',
-    value: 120,
-    formattedValue: '120+',
-    description: 'Dedicated humanitarian initiatives successfully planned and executed.',
-    iconName: 'HeartHandshake',
-  },
-] as const;
