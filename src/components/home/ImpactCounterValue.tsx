@@ -127,17 +127,19 @@ export function ImpactCounterValue({
   }, [value, prefix, suffix, formattedValue]);
 
   return (
-    <span ref={containerRef} className="inline-flex items-center justify-center">
+    <span ref={containerRef} className="inline-flex max-w-full items-center justify-center">
       {/* Screen readers always receive the exact final verified value once */}
       <span className="sr-only">{formattedValue}</span>
 
       {/* Visual counter reserves final dimensions cleanly and respects reduced motion */}
       <span
         aria-hidden="true"
-        className="relative inline-grid place-items-center tabular-nums motion-reduce:transition-none"
+        className="relative inline-grid max-w-full place-items-center tabular-nums motion-reduce:transition-none"
       >
-        <span className="col-start-1 row-start-1 invisible select-none">{formattedValue}</span>
-        <span className="col-start-1 row-start-1">{displayValue}</span>
+        <span className="col-start-1 row-start-1 max-w-full invisible select-none">
+          {formattedValue}
+        </span>
+        <span className="col-start-1 row-start-1 max-w-full">{displayValue}</span>
       </span>
     </span>
   );

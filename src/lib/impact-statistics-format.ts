@@ -12,13 +12,14 @@ const INTEGER_FORMATTER = new Intl.NumberFormat('en-US', {
 export const MAX_STATISTIC_AFFIX_LENGTH = 10;
 
 /**
- * Normalizes an optional prefix or suffix while preserving deliberate spacing
- * in unit suffixes (e.g. ' km') and collapsing blank strings to null.
+ * Normalizes an optional prefix or suffix while preserving deliberate trailing spaces
+ * in word/currency prefixes (e.g. 'Over ', 'LKR ') and deliberate leading spaces in
+ * unit suffixes (e.g. ' km', ' trees'), while collapsing blank strings to null.
  */
 export function normalizeStatisticAffix(raw: unknown, kind: 'prefix' | 'suffix'): string | null {
   if (typeof raw !== 'string') return null;
 
-  const normalized = kind === 'prefix' ? raw.trim() : raw.trimEnd();
+  const normalized = kind === 'prefix' ? raw.trimStart() : raw.trimEnd();
   if (!normalized || !normalized.trim()) {
     return null;
   }

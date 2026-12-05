@@ -15,9 +15,16 @@ import { createTestDatabase, initSchema } from '../src/lib/db.ts';
 import {
   formatImpactStatisticValue,
   hasContradictoryAffixes,
+  normalizeStatisticAffix,
+} from '../src/lib/impact-statistics-format.ts';
+import {
   getVerifiedImpactStatistics,
   setImpactStatisticsDatabase,
 } from '../src/lib/impact-statistics-repository.ts';
+import {
+  getCounterTypographyClass,
+  resolveImpactIconEmoji,
+} from '../src/lib/impact-statistics-display.ts';
 import {
   interpolateCounterValue,
   shouldAnimateCounter,
@@ -659,7 +666,8 @@ describe('Verified Impact Statistics Phase 2 [LBW-57]', () => {
       assert.ok(sectionSrc.includes('return null;'));
       assert.ok(!sectionSrc.includes('IMPACT_METRICS'));
       assert.ok(sectionSrc.includes('formatImpactStatisticValue'));
-      assert.ok(sectionSrc.includes("|| '✨'"));
+      assert.ok(sectionSrc.includes('resolveImpactIconEmoji'));
+      assert.ok(sectionSrc.includes('getCounterTypographyClass'));
       assert.ok(sectionSrc.includes('reportingPeriod'));
       assert.ok(
         !sectionSrc.includes('sourceReference'),
@@ -692,6 +700,105 @@ describe('Verified Impact Statistics Phase 2 [LBW-57]', () => {
     it('club-pillars.ts no longer exports hardcoded IMPACT_METRICS fallback', () => {
       const pillarsSrc = fs.readFileSync(PILLARS_PATH, 'utf8');
       assert.ok(!pillarsSrc.includes('IMPACT_METRICS'));
+    });
+  });
+});
+
+describe('Verified Impact Statistics Phase 4 [LBW-57] — Prefix Spacing, Icon Normalization & Responsive Sizing', () => {
+  describe('Behavioral Prefix/Suffix Formatting & Validation Tests', () => {
+    it('preserves intentional trailing spaces in word/currency prefixes without adding spaces to symbols', () => {
+      assert.strictEqual(formatImpactStatisticValue(1420, 'Over ', '+'), 'Over 1,420+');
+      assert.strictEqual(formatImpactStatisticValue(1420, '  Over ', '+'), 'Over 1,420+');
+      assert.strictEqual(formatImpactStatisticValue(250000, 'LKR ', null), 'LKR 250,000');
+
+      // Symbol and inequality prefixes must not have spaces injected
+      assert.strictEqual(formatImpactStatisticValue(250000, '$', null), '$250,000');
+      assert.strictEqual(formatImpactStatisticValue(1500, '₹', '+'), '₹1,500+');
+      assert.strictEqual(formatImpactStatisticValue(1500, '>', null), '>1,500');
+      assert.strictEqual(formatImpactStatisticValue(50, '<', null), '<50');
+    });
+
+    it('preserves leading spacing in unit suffixes and keeps animation formatting identical', () => {
+      assert.strictEqual(formatImpactStatisticValue(85, null, ' trees'), '85 trees');
+      assert.strictEqual(formatImpactStatisticValue(42, null, ' km  '), '42 km');
+      assert.strictEqual(formatImpactStatisticValue(0, null, '%'), '0%');
+
+      const frames = [];
+      let clockMs = 0;
+      const queuedFrames = [];
+      runCounterAnimation({
+        targetValue: 1420,
+        prefix: 'Over ',
+        suffix: '+',
+        durationMs: 1000,
+        now: () => clockMs,
+        requestFrame: (cb) => {
+          queuedFrames.push(cb);
+          return queuedFrames.length;
+        },
+        cancelFrame: () => {},
+        onUpdate: (val) => frames.push(val),
+      });
+      clockMs = 1000;
+      queuedFrames.shift()(1000);
+      assert.strictEqual(frames[0], 'Over 0+');
+      assert.strictEqual(frames[frames.length - 1], 'Over 1,420+');
+    });
+
+    it('collapses blank or oversized affixes cleanly and rejects contradictory combinations', () => {
+      assert.strictEqual(normalizeStatisticAffix('   ', 'prefix'), null);
+      assert.strictEqual(normalizeStatisticAffix('', 'suffix'), null);
+      assert.strictEqual(normalizeStatisticAffix('12345678901', 'prefix'), null);
+      assert.strictEqual(normalizeStatisticAffix(' 12345678901', 'prefix'), null);
+
+      assert.strictEqual(hasContradictoryAffixes('<', '+'), true);
+      assert.strictEqual(hasContradictoryAffixes('+', '+'), true);
+      assert.strictEqual(hasContradictoryAffixes('- ', '+'), true);
+      assert.throws(() => formatImpactStatisticValue(100, '- ', '+'));
+      assert.throws(() => formatImpactStatisticValue(100, '<', '+'));
+    });
+  });
+
+  describe('Behavioral Icon Normalization & Typography Sizing Tests', () => {
+    it('resolves PascalCase, lowercase, snake_case, and kebab-case icon names with safe fallback', () => {
+      assert.strictEqual(resolveImpactIconEmoji('Users'), '👥');
+      assert.strictEqual(resolveImpactIconEmoji('Eye'), '👁️');
+      assert.strictEqual(resolveImpactIconEmoji('TreePine'), '🌲');
+      assert.strictEqual(resolveImpactIconEmoji('Trees'), '🌲');
+      assert.strictEqual(resolveImpactIconEmoji('HeartHandshake'), '🤝');
+      assert.strictEqual(resolveImpactIconEmoji('GraduationCap'), '🎓');
+      assert.strictEqual(resolveImpactIconEmoji('Award'), '🏅');
+      assert.strictEqual(resolveImpactIconEmoji('Heart'), '❤️');
+      assert.strictEqual(resolveImpactIconEmoji('Sparkles'), '✨');
+
+      // Lowercase & documented aliases including leaf
+      assert.strictEqual(resolveImpactIconEmoji('eye'), '👁️');
+      assert.strictEqual(resolveImpactIconEmoji('heart'), '❤️');
+      assert.strictEqual(resolveImpactIconEmoji('leaf'), '🌿');
+      assert.strictEqual(resolveImpactIconEmoji('award'), '🏅');
+      assert.strictEqual(resolveImpactIconEmoji('heart_handshake'), '🤝');
+      assert.strictEqual(resolveImpactIconEmoji('heart-handshake'), '🤝');
+      assert.strictEqual(resolveImpactIconEmoji('tree_pine'), '🌲');
+      assert.strictEqual(resolveImpactIconEmoji('tree-pine'), '🌲');
+      assert.strictEqual(resolveImpactIconEmoji('graduation_cap'), '🎓');
+      assert.strictEqual(resolveImpactIconEmoji('graduation-cap'), '🎓');
+
+      // Unknown/blank fallback
+      assert.strictEqual(resolveImpactIconEmoji('nonexistent_icon'), '✨');
+      assert.strictEqual(resolveImpactIconEmoji('   '), '✨');
+      assert.strictEqual(resolveImpactIconEmoji(null), '✨');
+    });
+
+    it('calibrates responsive typography tiers for long formatted counters without truncation classes', () => {
+      const shortCls = getCounterTypographyClass('0%', 4);
+      const long4ColCls = getCounterTypographyClass('LKR 250,000', 4);
+      const veryLongCls = getCounterTypographyClass('Approx. 10,000,000+', 4);
+
+      assert.ok(shortCls.includes('xl:text-5xl'));
+      assert.ok(!long4ColCls.includes('lg:text-5xl'), 'Dense 4-col long counter must scale down');
+      assert.ok(!long4ColCls.includes('truncate'));
+      assert.ok(!veryLongCls.includes('truncate'));
+      assert.ok(veryLongCls.includes('break-words'));
     });
   });
 });

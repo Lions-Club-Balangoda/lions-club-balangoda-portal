@@ -1,19 +1,11 @@
 import React from 'react';
 import { formatImpactStatisticValue } from '../../lib/impact-statistics-format.ts';
+import {
+  getCounterTypographyClass,
+  resolveImpactIconEmoji,
+} from '../../lib/impact-statistics-display.ts';
 import type { VerifiedImpactStatistic } from '../../types/homepage.ts';
 import { ImpactCounterValue } from './ImpactCounterValue.tsx';
-
-const ICON_EMOJI_MAP: Record<string, string> = {
-  Users: '👥',
-  Eye: '👁️',
-  TreePine: '🌲',
-  Trees: '🌲',
-  HeartHandshake: '🤝',
-  GraduationCap: '🎓',
-  Award: '🏅',
-  Heart: '❤️',
-  Sparkles: '✨',
-};
 
 function getGridClassForCount(count: number): string {
   if (count === 1) {
@@ -28,20 +20,23 @@ function getGridClassForCount(count: number): string {
   return 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6';
 }
 
-function MetricCard({ metric }: { metric: VerifiedImpactStatistic }) {
-  const icon = (metric.iconName && ICON_EMOJI_MAP[metric.iconName]) || '✨';
+function MetricCard({ metric, cardCount }: { metric: VerifiedImpactStatistic; cardCount: number }) {
+  const icon = resolveImpactIconEmoji(metric.iconName);
   const formattedValue = formatImpactStatisticValue(metric.value, metric.prefix, metric.suffix);
+  const counterTypographyClass = getCounterTypographyClass(formattedValue, cardCount);
   const labelId = `metric-label-${metric.key}`;
 
   return (
     <div
       aria-labelledby={labelId}
-      className="flex flex-col items-center justify-center p-6 sm:p-8 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm text-center transition-all hover:shadow-md hover:border-amber-500/40 min-w-0"
+      className="flex flex-col items-center justify-center p-6 sm:p-6 xl:p-7 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm text-center transition-all hover:shadow-md hover:border-amber-500/40 min-w-0 w-full"
     >
       <span className="text-3xl mb-3" aria-hidden="true">
         {icon}
       </span>
-      <span className="text-3xl sm:text-4xl lg:text-5xl font-black text-blue-950 dark:text-amber-400 tracking-tight">
+      <span
+        className={`w-full max-w-full leading-tight ${counterTypographyClass} font-black text-blue-950 dark:text-amber-400 tracking-tight`}
+      >
         <ImpactCounterValue
           value={metric.value}
           prefix={metric.prefix}
@@ -97,7 +92,7 @@ export function ImpactMetricsSection({ metrics }: ImpactMetricsSectionProps) {
 
         <div className={getGridClassForCount(metrics.length)}>
           {metrics.map((metric) => (
-            <MetricCard key={metric.key} metric={metric} />
+            <MetricCard key={metric.key} metric={metric} cardCount={metrics.length} />
           ))}
         </div>
       </div>
