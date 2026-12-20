@@ -82,11 +82,12 @@ export default function AdminNewsCreatePage() {
 
   const handleSignOut = async () => {
     try {
-      await fetch('/api/admin/auth/logout', { method: 'POST' });
+      const res = await fetch('/api/admin/auth/logout', { method: 'POST' });
+      if (!res.ok) return;
+      router.push('/');
     } catch {
-      // ignore
+      // Do not redirect on failed server-side logout
     }
-    router.push('/admin/login');
   };
 
   // Submit Handler

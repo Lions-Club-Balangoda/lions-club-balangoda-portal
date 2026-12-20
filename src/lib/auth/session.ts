@@ -3,6 +3,11 @@ import type { DatabaseSync } from 'node:sqlite';
 import { getDatabase } from '../db.ts';
 import { verifyPassword } from './password.ts';
 import { getServerSecret } from './secrets.ts';
+import {
+  getRevocationStore,
+  getTokenRevocationKey,
+  isRevocationStoreAvailable,
+} from './revocation.ts';
 
 export type UserRole = 'ADMIN' | 'EDITOR';
 
@@ -17,6 +22,7 @@ export interface SessionUser {
 
 export interface SessionPayload {
   sub: string;
+  jti?: string;
   username: string;
   email: string;
   fullName: string;
@@ -85,6 +91,7 @@ export function createSessionToken(
 
   const payload: SessionPayload = {
     sub: user.userId,
+    jti: crypto.randomUUID(),
     username: user.username,
     email: user.email,
     fullName: user.fullName,
@@ -148,6 +155,20 @@ export function verifySessionToken(
       return null;
     }
 
+    // Verify server-side token & user session revocation (LBW-38, LBW-60)
+    // Fail-closed in staging/production if persistent shared revocation store is unavailable
+    if (!isRevocationStoreAvailable()) {
+      return null;
+    }
+    const revocationStore = getRevocationStore();
+    const revocationKey = getTokenRevocationKey(token, payload.jti);
+    if (revocationStore.isTokenRevoked(revocationKey, now)) {
+      return null;
+    }
+    if (revocationStore.isUserSessionRevoked(payload.sub, payload.iat)) {
+      return null;
+    }
+
     return payload;
   } catch {
     return null;
@@ -207,18 +228,15 @@ export async function authenticateUser(
         }
       | undefined;
 
-    if (!row) {
+    const DUMMY_BCRYPT_HASH =
+      '$2a$12$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+
+    if (!row || row.is_active !== 1) {
+      // Constant-time dummy bcrypt check to avoid timing-based account enumeration
+      await verifyPassword(password, DUMMY_BCRYPT_HASH);
       return {
         success: false,
         error: 'Invalid email or password. Please verify your credentials and try again.',
-        statusCode: 401,
-      };
-    }
-
-    if (row.is_active !== 1) {
-      return {
-        success: false,
-        error: 'Your account has been deactivated. Please contact the administrator.',
         statusCode: 401,
       };
     }
@@ -282,11 +300,13 @@ export function extractBearerToken(authHeader: string | null | undefined): strin
 /**
  * Extracts session token from either Authorization header or cookies.
  */
-export function extractTokenFromRequest(request: {
-  headers?: Headers | Record<string, string | string[] | undefined>;
-}): string | null {
+export function extractTokenFromRequest(
+  request?: {
+    headers?: Headers | Record<string, string | string[] | undefined>;
+  } | null
+): string | null {
+  if (!request || !request.headers) return null;
   const headers = request.headers;
-  if (!headers) return null;
 
   // 1. Check Authorization header
   let authHeader: string | null = null;
@@ -370,4 +390,31 @@ export function authorizeRequest(
     user,
     statusCode: 200,
   };
+}
+
+/**
+ * Revokes a single session token server-side on logout.
+ */
+export function revokeSessionToken(
+  token: string | null | undefined,
+  customSecret?: string
+): boolean {
+  if (!isRevocationStoreAvailable()) {
+    return false;
+  }
+  if (!token || typeof token !== 'string') return false;
+  const payload = verifySessionToken(token, customSecret);
+  const now = Math.floor(Date.now() / 1000);
+  const exp = payload?.exp ?? now + TOKEN_EXPIRY_SECONDS;
+  const key = getTokenRevocationKey(token, payload?.jti);
+  getRevocationStore().revokeToken(key, exp);
+  return true;
+}
+
+/**
+ * Revokes all active sessions for a user (for LBW-60 password recovery).
+ */
+export function revokeAllUserSessions(userId: string, revokedAtSeconds?: number): void {
+  if (!userId) return;
+  getRevocationStore().revokeAllUserSessions(userId, revokedAtSeconds);
 }

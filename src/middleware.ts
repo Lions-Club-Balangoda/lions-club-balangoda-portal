@@ -10,7 +10,39 @@ import { getSecurityHeaders } from './lib/security/headers.ts';
  * 2. Origin and Sec-Fetch-Site validation.
  * 3. Security response headers (CSP, HSTS, frame protections, nosniff, referrer policy).
  */
+function shouldEnforceHttpsRedirect(request: NextRequest): boolean {
+  const enforceHttps =
+    process.env.NODE_ENV === 'production' ||
+    process.env.APP_ENV === 'staging' ||
+    process.env.ENFORCE_HTTPS === 'true';
+  if (!enforceHttps) return false;
+
+  const hostname = request.nextUrl.hostname;
+  if (hostname === 'localhost' || hostname === '127.0.0.1') {
+    return false;
+  }
+
+  // Only trust x-forwarded-proto when TRUST_PROXY=true is explicitly configured
+  const forwardedProto =
+    process.env.TRUST_PROXY === 'true'
+      ? request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase()
+      : null;
+
+  if (forwardedProto) {
+    return forwardedProto === 'http';
+  }
+
+  return request.nextUrl.protocol === 'http:';
+}
+
 export function middleware(request: NextRequest) {
+  // 0. Enforce HTTPS in staging and production when configured
+  if (shouldEnforceHttpsRedirect(request)) {
+    const httpsUrl = request.nextUrl.clone();
+    httpsUrl.protocol = 'https:';
+    return NextResponse.redirect(httpsUrl, 308);
+  }
+
   // 1. Anti-CSRF check for state-changing HTTP requests
   const csrfResult = verifyCsrfRequest(request);
   if (!csrfResult.valid) {

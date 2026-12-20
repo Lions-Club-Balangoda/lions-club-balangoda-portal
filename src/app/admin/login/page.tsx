@@ -4,10 +4,25 @@ import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+function sanitizeAdminRedirect(rawRedirect: string | null): string {
+  if (!rawRedirect) return '/admin';
+  const trimmed = rawRedirect.trim();
+  // Allow only relative internal /admin paths (reject protocol-relative //, backslashes, or external URLs)
+  if (
+    !trimmed.startsWith('/admin') ||
+    trimmed.startsWith('//') ||
+    trimmed.includes('\\') ||
+    trimmed.includes('://')
+  ) {
+    return '/admin';
+  }
+  return trimmed;
+}
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectPath = searchParams.get('redirect') || '/admin';
+  const redirectPath = sanitizeAdminRedirect(searchParams.get('redirect'));
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
