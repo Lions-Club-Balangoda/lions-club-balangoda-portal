@@ -151,7 +151,13 @@ function LoginForm() {
         </button>
       </form>
 
-      <div className="mt-8 pt-6 border-t border-zinc-100 dark:border-zinc-800 text-center text-xs text-zinc-500">
+      <div className="mt-8 pt-6 border-t border-zinc-100 dark:border-zinc-800 flex flex-col gap-2 text-center text-xs text-zinc-500">
+        <Link
+          href="/admin/forgot-password"
+          className="font-medium text-blue-900 hover:text-blue-700 dark:text-amber-400 hover:underline"
+        >
+          Forgot your password?
+        </Link>
         <Link
           href="/"
           className="font-medium text-blue-900 hover:text-blue-700 dark:text-blue-400 hover:underline"

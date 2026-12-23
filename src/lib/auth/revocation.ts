@@ -79,6 +79,15 @@ class InMemorySessionRevocationStore implements SessionRevocationStore {
 }
 
 const defaultStore: SessionRevocationStore = new InMemorySessionRevocationStore();
+let sharedStoreAdapter: SessionRevocationStore | null = null;
+
+/**
+ * Registers a persistent shared revocation store adapter for staging/production
+ * (or an isolated test adapter in automated tests).
+ */
+export function setSharedRevocationStore(store: SessionRevocationStore | null): void {
+  sharedStoreAdapter = store;
+}
 
 /**
  * Computes a deterministic revocation key for a JWT.
@@ -98,10 +107,11 @@ export function getTokenRevocationKey(
 }
 
 /**
- * Indicates whether a persistent shared revocation store is configured for production/staging.
+ * Indicates whether an actual persistent shared revocation store adapter is registered.
+ * Setting SESSION_REVOCATION_STORE=shared alone CANNOT bypass this requirement.
  */
 export function isSharedRevocationConfigured(): boolean {
-  return process.env.SESSION_REVOCATION_STORE === 'shared';
+  return sharedStoreAdapter !== null;
 }
 
 /**
@@ -118,5 +128,5 @@ export function isRevocationStoreAvailable(): boolean {
 }
 
 export function getRevocationStore(): SessionRevocationStore {
-  return defaultStore;
+  return sharedStoreAdapter ?? defaultStore;
 }

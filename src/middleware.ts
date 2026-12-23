@@ -57,9 +57,14 @@ export function middleware(request: NextRequest) {
     );
   }
 
-  // 2. Admin Route Protection & Authentication Redirection (LBW-43 AC-3)
+  // 2. Admin Route Protection & Authentication Redirection (LBW-43 AC-3, LBW-60 public recovery routes)
   const { pathname } = request.nextUrl;
-  if (pathname.startsWith('/admin') && !pathname.startsWith('/admin/login')) {
+  const isPublicAdminAuthRoute =
+    pathname.startsWith('/admin/login') ||
+    pathname.startsWith('/admin/forgot-password') ||
+    pathname.startsWith('/admin/reset-password');
+
+  if (pathname.startsWith('/admin') && !isPublicAdminAuthRoute) {
     const sessionCookie =
       request.cookies.get('lions_session_token')?.value ||
       request.cookies.get('session_token')?.value ||
@@ -106,6 +111,18 @@ export function middleware(request: NextRequest) {
   const securityHeaders = getSecurityHeaders();
   for (const header of securityHeaders) {
     response.headers.set(header.key, header.value);
+  }
+
+  // Extra no-store and no-referrer protection for password recovery routes (LBW-60)
+  if (
+    pathname.startsWith('/admin/forgot-password') ||
+    pathname.startsWith('/admin/reset-password') ||
+    pathname.startsWith('/api/admin/auth/forgot-password') ||
+    pathname.startsWith('/api/admin/auth/reset-password')
+  ) {
+    response.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+    response.headers.set('Pragma', 'no-cache');
+    response.headers.set('Referrer-Policy', 'no-referrer');
   }
 
   return response;
