@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import type { UserRole } from '../../../../../types/rbac';
@@ -17,7 +17,7 @@ interface AuthSessionUser {
   role: UserRole;
 }
 
-export default function AdminNewsEditPage() {
+function AdminNewsEditContent() {
   const router = useRouter();
   const params = useParams();
   const newsId = typeof params?.id === 'string' ? params.id : '';
@@ -580,5 +580,13 @@ export default function AdminNewsEditPage() {
         }}
       />
     </div>
+  );
+}
+
+export default function AdminNewsEditPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-zinc-50 dark:bg-zinc-950" />}>
+      <AdminNewsEditContent />
+    </Suspense>
   );
 }

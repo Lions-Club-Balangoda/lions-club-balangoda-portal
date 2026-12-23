@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import type { UserRole } from '../../../../../types/rbac';
@@ -17,7 +17,7 @@ interface AuthSessionUser {
   role: UserRole;
 }
 
-export default function AdminProjectEditPage() {
+function AdminProjectEditContent() {
   const router = useRouter();
   const params = useParams();
   const projectId = typeof params?.id === 'string' ? params.id : '';
@@ -200,5 +200,13 @@ export default function AdminProjectEditPage() {
         </main>
       </div>
     </div>
+  );
+}
+
+export default function AdminProjectEditPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-zinc-50 dark:bg-zinc-950" />}>
+      <AdminProjectEditContent />
+    </Suspense>
   );
 }
