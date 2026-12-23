@@ -66,7 +66,15 @@ function createTestAuthDb() {
   db.prepare(
     `INSERT INTO users (user_id, username, email, password_hash, full_name, role, is_active)
      VALUES (?, ?, ?, ?, ?, ?, ?)`
-  ).run('usr_disabled_1', 'disabled1', 'disabled@lions.lk', editorHash, 'Disabled Officer', 'EDITOR', 0);
+  ).run(
+    'usr_disabled_1',
+    'disabled1',
+    'disabled@lions.lk',
+    editorHash,
+    'Disabled Officer',
+    'EDITOR',
+    0
+  );
 
   return db;
 }
@@ -315,7 +323,7 @@ describe('Secure Administrator Login & Logout (LBW-38) Test Suite', () => {
     ];
     for (const rel of logoutPages) {
       const src = fs.readFileSync(path.join(process.cwd(), rel), 'utf8');
-      assert.ok(src.includes("if (!res.ok) return;"), `${rel} must gate redirect on res.ok`);
+      assert.ok(src.includes('if (!res.ok) return;'), `${rel} must gate redirect on res.ok`);
       assert.ok(src.includes("router.push('/')"), `${rel} must redirect to / on logout`);
     }
   });

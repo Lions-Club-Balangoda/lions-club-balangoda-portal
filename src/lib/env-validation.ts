@@ -1,7 +1,4 @@
-import {
-  isPlaceholderSecret,
-  validateAuthSigningSecret,
-} from './auth/secrets.ts';
+import { isPlaceholderSecret, validateAuthSigningSecret } from './auth/secrets.ts';
 import { isSharedRevocationConfigured } from './auth/revocation.ts';
 
 export type TargetEnvironment = 'development' | 'test' | 'staging' | 'production';
@@ -290,7 +287,8 @@ export function validateEnvironment(
       severity: 'warning',
       category: 'email',
       variable: 'EMAIL_FROM',
-      message: 'EMAIL_FROM is unset; defaulting to Lions Club of Balangoda <noreply@lionsbalangoda.org>.',
+      message:
+        'EMAIL_FROM is unset; defaulting to Lions Club of Balangoda <noreply@lionsbalangoda.org>.',
     });
   }
 

@@ -154,7 +154,7 @@ export function getFilteredInquiriesForExport(
   if (filters.q && filters.q.trim()) {
     const likePattern = `%${filters.q.trim()}%`;
     conditions.push(
-      '(sender_name LIKE ? OR sender_email LIKE ? OR COALESCE(organization_name, \'\') LIKE ? OR subject LIKE ? OR message_content LIKE ?)'
+      "(sender_name LIKE ? OR sender_email LIKE ? OR COALESCE(organization_name, '') LIKE ? OR subject LIKE ? OR message_content LIKE ?)"
     );
     params.push(likePattern, likePattern, likePattern, likePattern, likePattern);
   }

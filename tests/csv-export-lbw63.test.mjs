@@ -178,7 +178,7 @@ describe('CSV Export for Volunteer & Inquiry Submissions (LBW-63) Test Suite', (
     assert.strictEqual(neutralizeCsvFormula('=SUM(A1)'), "'=SUM(A1)");
     assert.strictEqual(neutralizeCsvFormula('+1+1'), "'+1+1");
     assert.strictEqual(neutralizeCsvFormula('-1+1'), "'-1+1");
-    assert.strictEqual(neutralizeCsvFormula('@HYPERLINK("x")'), "'@HYPERLINK(\"x\")");
+    assert.strictEqual(neutralizeCsvFormula('@HYPERLINK("x")'), '\'@HYPERLINK("x")');
     assert.strictEqual(neutralizeCsvFormula('  =CMD()'), "'  =CMD()");
     assert.strictEqual(neutralizeCsvFormula('\t=CMD()'), "'\t=CMD()");
     assert.strictEqual(neutralizeCsvFormula('＝1+1'), "'＝1+1");

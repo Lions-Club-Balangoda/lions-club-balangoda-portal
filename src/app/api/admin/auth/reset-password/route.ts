@@ -1,9 +1,6 @@
 import { NextResponse } from 'next/server.js';
 import { reserveLoginAttempt } from '../../../../../lib/auth/login-rate-limit.ts';
-import {
-  confirmPasswordReset,
-  hashResetToken,
-} from '../../../../../lib/auth/password-reset.ts';
+import { confirmPasswordReset, hashResetToken } from '../../../../../lib/auth/password-reset.ts';
 import { createSafeErrorResponse } from '../../../../../lib/security/safe-error.ts';
 
 const NO_STORE_HEADERS = {

@@ -158,9 +158,7 @@ export function AboutContent({ data }: AboutContentProps) {
                 ))}
               </div>
               <div className="mt-6 pt-5 border-t border-blue-800/80 flex items-center justify-between gap-3">
-                <span className="text-xs text-zinc-300">
-                  Motto: &quot;{charter.motto}&quot;
-                </span>
+                <span className="text-xs text-zinc-300">Motto: &quot;{charter.motto}&quot;</span>
                 <Link
                   href="/contact"
                   className="text-xs font-bold text-amber-400 hover:text-amber-300 hover:underline"

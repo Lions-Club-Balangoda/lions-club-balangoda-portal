@@ -3,10 +3,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import type { VerifiedContactData } from '../../types/about-contact';
-import {
-  buildGoogleMapsSearchUrl,
-  buildMailtoHref,
-} from '../../lib/about-contact';
+import { buildGoogleMapsSearchUrl, buildMailtoHref } from '../../lib/about-contact';
 
 interface ContactInfoSectionProps {
   data: VerifiedContactData;
@@ -150,9 +147,7 @@ export function ContactInfoSection({ data }: ContactInfoSectionProps) {
               <span className="text-xs font-bold uppercase tracking-wider text-amber-400">
                 Direct Secretariat Inquiry
               </span>
-              <h2 className="mt-1 text-xl font-extrabold text-white">
-                Send an Official Inquiry
-              </h2>
+              <h2 className="mt-1 text-xl font-extrabold text-white">Send an Official Inquiry</h2>
               <p className="mt-2 text-sm text-zinc-300 leading-relaxed">
                 Select an inquiry topic below to open a pre-addressed email to the Club Secretary at{' '}
                 <span className="font-semibold text-amber-300">{secretariat.email}</span>.

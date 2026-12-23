@@ -31,7 +31,10 @@ export async function DELETE(req: NextRequest | Request, context: RouteContext) 
 
     const asset = getMediaAssetById(cleanId);
     if (!asset) {
-      return NextResponse.json({ success: false, error: 'Media asset not found.' }, { status: 404 });
+      return NextResponse.json(
+        { success: false, error: 'Media asset not found.' },
+        { status: 404 }
+      );
     }
 
     const refCheck = isMediaAssetReferenced(cleanId, asset.secureUrl);

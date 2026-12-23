@@ -106,8 +106,7 @@ export async function requestPasswordReset(
        LIMIT 1`
     )
     .get(normalizedEmail) as
-    | { user_id: string; email: string; full_name: string; is_active: number }
-    | undefined;
+    { user_id: string; email: string; full_name: string; is_active: number } | undefined;
 
   if (!userRow || userRow.is_active !== 1) {
     // Perform equivalent lightweight work to avoid trivial timing differences
@@ -310,7 +309,8 @@ export async function confirmPasswordReset(
       return {
         success: false,
         statusCode: 503,
-        message: 'Password reset could not be completed safely because session invalidation failed.',
+        message:
+          'Password reset could not be completed safely because session invalidation failed.',
       };
     }
     throw err;

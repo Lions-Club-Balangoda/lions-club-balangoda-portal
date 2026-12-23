@@ -2,15 +2,8 @@ import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 
-import {
-  createSessionToken,
-  getAuthSecret,
-  verifySessionToken,
-} from '../src/lib/auth/session.ts';
-import {
-  getAuthSecret as getGuardAuthSecret,
-  requireAuth,
-} from '../src/lib/auth/guards.ts';
+import { createSessionToken, getAuthSecret, verifySessionToken } from '../src/lib/auth/session.ts';
+import { getAuthSecret as getGuardAuthSecret, requireAuth } from '../src/lib/auth/guards.ts';
 import { validateEnvironment } from '../src/lib/env-validation.ts';
 
 const ORIGINAL_ENV = { ...process.env };
@@ -25,7 +18,10 @@ function restoreEnv() {
 }
 
 const VALID_TEST_SECRET = 'valid-test-signing-secret-with-more-than-32-chars!';
-const LEGACY_SESSION_DEFAULT = ['ci-test-secret-must-be-at-least', '32-chars-long-balangoda-portal'].join('-');
+const LEGACY_SESSION_DEFAULT = [
+  'ci-test-secret-must-be-at-least',
+  '32-chars-long-balangoda-portal',
+].join('-');
 const LEGACY_GUARD_DEFAULT = ['balangoda-dev-session-signing', 'secret-key-32chars!'].join('-');
 
 describe('LBW-71 Production Environment & Auth Secret Hardening', () => {
@@ -196,19 +192,15 @@ describe('LBW-71 Production Environment & Auth Secret Hardening', () => {
 
   it('npm run env:check CLI exits non-zero on blocking errors and never prints secret values', () => {
     const badSecret = 'short-secret-leak-check-xyz';
-    const proc = spawnSync(
-      'node',
-      ['--experimental-strip-types', 'scripts/check-env.ts'],
-      {
-        env: {
-          ...process.env,
-          NODE_ENV: 'production',
-          APP_ENV: 'production',
-          NEXTAUTH_SECRET: badSecret,
-        },
-        encoding: 'utf8',
-      }
-    );
+    const proc = spawnSync('node', ['--experimental-strip-types', 'scripts/check-env.ts'], {
+      env: {
+        ...process.env,
+        NODE_ENV: 'production',
+        APP_ENV: 'production',
+        NEXTAUTH_SECRET: badSecret,
+      },
+      encoding: 'utf8',
+    });
 
     assert.notStrictEqual(proc.status, 0);
     const combinedOutput = `${proc.stdout}\n${proc.stderr}`;

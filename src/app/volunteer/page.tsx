@@ -67,7 +67,9 @@ function VolunteerRegistrationForm() {
         if (data.errors) {
           setFieldErrors(data.errors);
         } else {
-          setGeneralError(data.message || 'Unable to submit application. Please verify your entries.');
+          setGeneralError(
+            data.message || 'Unable to submit application. Please verify your entries.'
+          );
         }
         setIsLoading(false);
         return;
@@ -78,7 +80,9 @@ function VolunteerRegistrationForm() {
       setSuccessMessage(data.message);
       setReferenceId(data.applicationId || null);
     } catch {
-      setGeneralError('Network connection issue. Please check your internet connection and try again.');
+      setGeneralError(
+        'Network connection issue. Please check your internet connection and try again.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -102,7 +106,13 @@ function VolunteerRegistrationForm() {
     return (
       <div className="w-full max-w-2xl rounded-3xl bg-white p-8 md:p-12 shadow-xl border border-zinc-100 dark:bg-zinc-900 dark:border-zinc-800 text-center animate-fade-in">
         <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-          <svg className="h-10 w-10" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
+          <svg
+            className="h-10 w-10"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth="2.5"
+            stroke="currentColor"
+          >
             <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
           </svg>
         </div>
@@ -154,7 +164,8 @@ function VolunteerRegistrationForm() {
           Volunteer Registration Form
         </h1>
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-          Fill in your details below to join our humanitarian initiatives. Our club officers will reach out to you with upcoming service camps and activities.
+          Fill in your details below to join our humanitarian initiatives. Our club officers will
+          reach out to you with upcoming service camps and activities.
         </p>
       </div>
 
@@ -327,7 +338,9 @@ function VolunteerRegistrationForm() {
 
         {/* Privacy Assurance (SEC-01) */}
         <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-          🔒 <strong>Privacy Assurance:</strong> Your contact information is kept strictly confidential and used solely by the Lions Club of Balangoda committee to communicate service opportunities.
+          🔒 <strong>Privacy Assurance:</strong> Your contact information is kept strictly
+          confidential and used solely by the Lions Club of Balangoda committee to communicate
+          service opportunities.
         </p>
 
         {/* Submit Button */}
@@ -353,7 +366,9 @@ function VolunteerRegistrationForm() {
 export default function VolunteerPage() {
   return (
     <div className="min-h-screen bg-zinc-50 py-12 px-4 sm:px-6 lg:px-8 dark:bg-zinc-950 flex flex-col items-center">
-      <Suspense fallback={<div className="h-96 w-full max-w-2xl bg-white rounded-3xl animate-pulse" />}>
+      <Suspense
+        fallback={<div className="h-96 w-full max-w-2xl bg-white rounded-3xl animate-pulse" />}
+      >
         <VolunteerRegistrationForm />
       </Suspense>
     </div>

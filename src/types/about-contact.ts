@@ -1,8 +1,4 @@
-import type {
-  ClubMissionVision,
-  ImpactMetric,
-  ServicePillar,
-} from './homepage.ts';
+import type { ClubMissionVision, ImpactMetric, ServicePillar } from './homepage.ts';
 
 export interface ClubCharterSummary {
   clubName: string;

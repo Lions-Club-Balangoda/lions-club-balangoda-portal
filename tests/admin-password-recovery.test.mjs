@@ -75,7 +75,15 @@ function createRecoveryTestDb() {
   db.prepare(
     `INSERT INTO users (user_id, username, email, password_hash, full_name, role, is_active)
      VALUES (?, ?, ?, ?, ?, ?, ?)`
-  ).run('usr_rec_disabled', 'disabled1', 'disabled@lions.lk', hash, 'Disabled Officer', 'EDITOR', 0);
+  ).run(
+    'usr_rec_disabled',
+    'disabled1',
+    'disabled@lions.lk',
+    hash,
+    'Disabled Officer',
+    'EDITOR',
+    0
+  );
 
   return db;
 }

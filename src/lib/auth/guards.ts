@@ -15,11 +15,7 @@
 import { NextResponse } from 'next/server.js';
 import type { AuthUser, UserRole, Resource, Operation } from '../../types/rbac.ts';
 import { satisfiesRole, hasPermission } from '../../types/rbac.ts';
-import {
-  verifySessionToken,
-  SESSION_COOKIE_NAME,
-  getAuthSecret,
-} from './session.ts';
+import { verifySessionToken, SESSION_COOKIE_NAME, getAuthSecret } from './session.ts';
 
 /**
  * Standard Defensive Error Payload (AC5)
@@ -36,7 +32,9 @@ export { getAuthSecret };
 /**
  * Extracts session token from HTTP Request headers or Cookie header.
  */
-export function extractToken(request: Request | Headers | string | null | undefined): string | null {
+export function extractToken(
+  request: Request | Headers | string | null | undefined
+): string | null {
   if (!request) return null;
 
   if (typeof request === 'string') {

@@ -163,10 +163,15 @@ function AdminNewsDetailContent() {
 
   if (isLoadingAuth) {
     return (
-      <div data-testid="admin-auth-loading" className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
+      <div
+        data-testid="admin-auth-loading"
+        className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950"
+      >
         <div className="flex flex-col items-center gap-3">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
-          <p className="text-sm font-semibold text-zinc-600 dark:text-zinc-400">Verifying officer session...</p>
+          <p className="text-sm font-semibold text-zinc-600 dark:text-zinc-400">
+            Verifying officer session...
+          </p>
         </div>
       </div>
     );
@@ -207,7 +212,10 @@ function AdminNewsDetailContent() {
                 </Link>
               </li>
               <li>/</li>
-              <li className="text-zinc-900 dark:text-white font-bold truncate max-w-xs" aria-current="page">
+              <li
+                className="text-zinc-900 dark:text-white font-bold truncate max-w-xs"
+                aria-current="page"
+              >
                 {newsItem?.title || 'Article Detail'}
               </li>
             </ol>
@@ -320,8 +328,8 @@ function AdminNewsDetailContent() {
                       {newsItem.newsType === 'PRESS_RELEASE'
                         ? 'Press Release'
                         : newsItem.newsType === 'ANNOUNCEMENT'
-                        ? 'Announcement'
-                        : 'News Article'}
+                          ? 'Announcement'
+                          : 'News Article'}
                     </span>
 
                     {newsItem.status === 'PUBLISHED' ? (

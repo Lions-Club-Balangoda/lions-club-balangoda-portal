@@ -43,9 +43,7 @@ export interface ClientIpResolution {
 }
 
 export type SecurityAbuseEventType =
-  | 'HONEYPOT_TRIGGERED'
-  | 'RATE_LIMIT_EXCEEDED'
-  | 'IP_RESOLUTION_UNAVAILABLE';
+  'HONEYPOT_TRIGGERED' | 'RATE_LIMIT_EXCEEDED' | 'IP_RESOLUTION_UNAVAILABLE';
 
 export interface SecurityAbuseEvent {
   type: SecurityAbuseEventType;
@@ -88,9 +86,7 @@ function parsePositiveInt(raw: string | undefined, fallback: number): number {
 /**
  * Resolves configurable rate-limit policy from environment variables and overrides.
  */
-export function getDefaultRateLimitPolicy(
-  overrides?: Partial<RateLimitPolicy>
-): RateLimitPolicy {
+export function getDefaultRateLimitPolicy(overrides?: Partial<RateLimitPolicy>): RateLimitPolicy {
   return {
     maxRequests:
       overrides?.maxRequests ??
@@ -333,12 +329,7 @@ export function evaluateFormAbuseProtection(
     return { blocked: false };
   }
 
-  const rateResult = checkAndConsumeRateLimit(
-    options.endpoint,
-    resolution.ip,
-    policy,
-    options.now
-  );
+  const rateResult = checkAndConsumeRateLimit(options.endpoint, resolution.ip, policy, options.now);
 
   if (!rateResult.allowed) {
     logSecurityAbuseEvent({

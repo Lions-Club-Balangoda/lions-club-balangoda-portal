@@ -664,9 +664,7 @@ function insertGalleryRows(
     VALUES (?, ?, ?, ?, ?, ?)
   `);
   const seenUrls = new Set<string>();
-  const sorted = items
-    .slice()
-    .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+  const sorted = items.slice().sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
 
   let orderIndex = 0;
   for (const item of sorted) {

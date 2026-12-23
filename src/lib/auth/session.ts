@@ -241,8 +241,7 @@ export async function authenticateUser(
         }
       | undefined;
 
-    const DUMMY_BCRYPT_HASH =
-      '$2a$12$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+    const DUMMY_BCRYPT_HASH = '$2a$12$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
 
     if (!row || row.is_active !== 1) {
       // Constant-time dummy bcrypt check to avoid timing-based account enumeration

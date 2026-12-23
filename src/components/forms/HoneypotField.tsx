@@ -14,11 +14,7 @@ interface HoneypotFieldProps {
  * Legitimate users never interact with this field; automated bots that fill all
  * inputs trigger server-side silent rejection.
  */
-export function HoneypotField({
-  value,
-  onChange,
-  id = 'website',
-}: HoneypotFieldProps) {
+export function HoneypotField({ value, onChange, id = 'website' }: HoneypotFieldProps) {
   return (
     <div
       aria-hidden="true"

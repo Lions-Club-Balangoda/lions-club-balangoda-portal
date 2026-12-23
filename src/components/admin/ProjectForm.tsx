@@ -101,50 +101,50 @@ export function ProjectForm({
     };
   }, []);
 
-interface EditableGalleryItem {
-  id?: string;
-  imageUrl: string;
-  caption: string;
-  displayOrder: number;
-  assetId?: string | null;
-}
+  interface EditableGalleryItem {
+    id?: string;
+    imageUrl: string;
+    caption: string;
+    displayOrder: number;
+    assetId?: string | null;
+  }
 
-function uploadFileWithProgress(
-  formData: FormData,
-  onProgress: (percent: number) => void
-): Promise<{
-  ok: boolean;
-  data: {
-    success?: boolean;
-    secureUrl?: string;
-    error?: string;
-    data?: { secureUrl?: string; assetId?: string };
-  } | null;
-}> {
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', '/api/media/upload');
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0) {
-        onProgress(Math.round((event.loaded / event.total) * 100));
-      }
-    };
-    xhr.onload = () => {
-      let parsed = null;
-      try {
-        parsed = JSON.parse(xhr.responseText);
-      } catch {
-        parsed = null;
-      }
-      resolve({
-        ok: xhr.status >= 200 && xhr.status < 300,
-        data: parsed,
-      });
-    };
-    xhr.onerror = () => reject(new Error('Network error occurred during upload.'));
-    xhr.send(formData);
-  });
-}
+  function uploadFileWithProgress(
+    formData: FormData,
+    onProgress: (percent: number) => void
+  ): Promise<{
+    ok: boolean;
+    data: {
+      success?: boolean;
+      secureUrl?: string;
+      error?: string;
+      data?: { secureUrl?: string; assetId?: string };
+    } | null;
+  }> {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/media/upload');
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          onProgress(Math.round((event.loaded / event.total) * 100));
+        }
+      };
+      xhr.onload = () => {
+        let parsed = null;
+        try {
+          parsed = JSON.parse(xhr.responseText);
+        } catch {
+          parsed = null;
+        }
+        resolve({
+          ok: xhr.status >= 200 && xhr.status < 300,
+          data: parsed,
+        });
+      };
+      xhr.onerror = () => reject(new Error('Network error occurred during upload.'));
+      xhr.send(formData);
+    });
+  }
 
   // Impact Metrics
   const [impactMetrics, setImpactMetrics] = useState<ProjectImpactMetric[]>(
@@ -417,9 +417,7 @@ function uploadFileWithProgress(
   };
 
   const handleGalleryCaptionChange = (index: number, caption: string) => {
-    setGalleryItems((prev) =>
-      prev.map((item, i) => (i === index ? { ...item, caption } : item))
-    );
+    setGalleryItems((prev) => prev.map((item, i) => (i === index ? { ...item, caption } : item)));
   };
 
   const handleMoveGalleryItem = (index: number, direction: 'up' | 'down') => {
@@ -1004,7 +1002,8 @@ function uploadFileWithProgress(
                   Activity Gallery Images
                 </h3>
                 <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                  Upload multiple JPEG, PNG, or WebP photos (max 5MB each), add captions, and set display order.
+                  Upload multiple JPEG, PNG, or WebP photos (max 5MB each), add captions, and set
+                  display order.
                 </p>
               </div>
               <label
@@ -1066,9 +1065,7 @@ function uploadFileWithProgress(
                         data-testid={`gallery-caption-input-${idx}`}
                         className="w-full px-3 py-1.5 rounded-lg text-xs bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
                       />
-                      <span className="block text-[10px] text-zinc-400">
-                        Order: #{idx + 1}
-                      </span>
+                      <span className="block text-[10px] text-zinc-400">Order: #{idx + 1}</span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button

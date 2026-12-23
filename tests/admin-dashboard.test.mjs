@@ -72,7 +72,11 @@ describe('CMS Admin Dashboard & Navigation (LBW-43) Test Suite', () => {
 
     it('TC-DASH-002: ADMIN role receives all 7 navigation items including User Accounts', () => {
       const permitted = getPermittedAdminNavItems('ADMIN');
-      assert.strictEqual(permitted.length, 7, 'ADMIN role must have access to all 7 navigation items');
+      assert.strictEqual(
+        permitted.length,
+        7,
+        'ADMIN role must have access to all 7 navigation items'
+      );
 
       const userManagement = permitted.find((item) => item.id === 'users');
       assert.ok(userManagement, 'ADMIN role must see User Accounts management');
@@ -180,7 +184,11 @@ describe('CMS Admin Dashboard & Navigation (LBW-43) Test Suite', () => {
       });
 
       const res = middleware(req);
-      assert.strictEqual(res.status, 307, 'Must return temporary redirect for unauthenticated user');
+      assert.strictEqual(
+        res.status,
+        307,
+        'Must return temporary redirect for unauthenticated user'
+      );
 
       const location = res.headers.get('location');
       assert.ok(location, 'Must provide redirect location header');
@@ -217,11 +225,7 @@ describe('CMS Admin Dashboard & Navigation (LBW-43) Test Suite', () => {
       });
 
       const res = middleware(req);
-      assert.notStrictEqual(
-        res.status,
-        307,
-        '/admin/login must NOT trigger redirection to itself'
-      );
+      assert.notStrictEqual(res.status, 307, '/admin/login must NOT trigger redirection to itself');
     });
 
     it('TC-DASH-010: Request with valid unexpired session cookie allows access to /admin', () => {
@@ -296,11 +300,7 @@ describe('CMS Admin Dashboard & Navigation (LBW-43) Test Suite', () => {
         content.includes('user-role-badge'),
         'Header must render role badge for logged-in officer'
       );
-      assert.ok(
-        content.includes('Sign Out'),
-        'Header must provide clear Sign Out button'
-      );
+      assert.ok(content.includes('Sign Out'), 'Header must provide clear Sign Out button');
     });
   });
 });
-

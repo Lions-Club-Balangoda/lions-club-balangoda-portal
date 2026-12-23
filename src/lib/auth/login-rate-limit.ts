@@ -11,10 +11,7 @@
  */
 
 import { NextResponse } from 'next/server.js';
-import {
-  logSecurityAbuseEvent,
-  resolveClientIp,
-} from '../security/form-abuse-protection.ts';
+import { logSecurityAbuseEvent, resolveClientIp } from '../security/form-abuse-protection.ts';
 
 export const DEFAULT_LOGIN_MAX_ATTEMPTS = 5;
 export const DEFAULT_LOGIN_WINDOW_MS = 15 * 60 * 1000; // 15 minutes

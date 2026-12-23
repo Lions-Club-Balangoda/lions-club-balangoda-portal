@@ -46,10 +46,7 @@ class InMemorySessionRevocationStore implements SessionRevocationStore {
     return true;
   }
 
-  revokeAllUserSessions(
-    userId: string,
-    revokedAtSeconds = Math.floor(Date.now() / 1000)
-  ): void {
+  revokeAllUserSessions(userId: string, revokedAtSeconds = Math.floor(Date.now() / 1000)): void {
     const existing = this.userRevokedBefore.get(userId) ?? 0;
     this.userRevokedBefore.set(userId, Math.max(existing, revokedAtSeconds));
   }
@@ -93,10 +90,7 @@ export function setSharedRevocationStore(store: SessionRevocationStore | null): 
  * Computes a deterministic revocation key for a JWT.
  * Uses `jti:<jti>` when present, or `sig:<sha256(signature)>` for legacy tokens without `jti`.
  */
-export function getTokenRevocationKey(
-  token: string,
-  jti?: string
-): string {
+export function getTokenRevocationKey(token: string, jti?: string): string {
   if (jti && jti.trim().length > 0) {
     return `jti:${jti.trim()}`;
   }

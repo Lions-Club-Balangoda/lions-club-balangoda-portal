@@ -1,9 +1,5 @@
 import { VERIFIED_BOARD_MEMBERS } from '../data/board-members.ts';
-import {
-  CLUB_MISSION_VISION,
-  IMPACT_METRICS,
-  SERVICE_PILLARS,
-} from '../data/club-pillars.ts';
+import { CLUB_MISSION_VISION, IMPACT_METRICS, SERVICE_PILLARS } from '../data/club-pillars.ts';
 import {
   VERIFIED_CHARTER_SUMMARY,
   VERIFIED_DONATION_GUIDANCE,
@@ -46,7 +42,10 @@ export function getVerifiedOfficers(
     .slice()
     .sort((a, b) => a.displayOrder - b.displayOrder)
     .map((member) => ({
-      id: member.id ?? member.memberId ?? `${member.termId}-${member.displayOrder}-${member.fullName}`,
+      id:
+        member.id ??
+        member.memberId ??
+        `${member.termId}-${member.displayOrder}-${member.fullName}`,
       displayName: [member.lionTitle, member.fullName].filter(Boolean).join(' ').trim(),
       designation: member.designation,
       contactEmail: member.contactEmail ?? null,

@@ -172,7 +172,9 @@ function ResetPasswordForm() {
 export default function ResetPasswordPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950 px-4 py-12">
-      <Suspense fallback={<div className="h-80 w-full max-w-md bg-white rounded-2xl animate-pulse" />}>
+      <Suspense
+        fallback={<div className="h-80 w-full max-w-md bg-white rounded-2xl animate-pulse" />}
+      >
         <ResetPasswordForm />
       </Suspense>
     </div>

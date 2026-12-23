@@ -280,7 +280,7 @@ export function getFilteredVolunteerApplications(
   if (filters.q && filters.q.trim()) {
     const likePattern = `%${filters.q.trim()}%`;
     conditions.push(
-      '(full_name LIKE ? OR email LIKE ? OR phone_number LIKE ? OR area_of_interest LIKE ? OR COALESCE(motivation_statement, \'\') LIKE ?)'
+      "(full_name LIKE ? OR email LIKE ? OR phone_number LIKE ? OR area_of_interest LIKE ? OR COALESCE(motivation_statement, '') LIKE ?)"
     );
     params.push(likePattern, likePattern, likePattern, likePattern, likePattern);
   }
