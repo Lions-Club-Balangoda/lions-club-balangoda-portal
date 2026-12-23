@@ -23,6 +23,7 @@ This directory contains the complete Quality Assurance strategy, test case templ
 | [projects-list-test-cases.md](projects-list-test-cases.md) | **Initial Test Cases (Projects List Slice):** 12 formal test specifications with execution verification for the Community Projects search and filtering vertical slice (`FR-02`). |
 | [projects-search-test-cases.md](projects-search-test-cases.md) | **Keyword Search Test Cases (Sprint 2):** 17 formal test specifications with execution verification covering AC1–AC6 for the published projects search slice. |
 | [password-and-secrets-specification.md](password-and-secrets-specification.md) | **Password Hashing & Secrets Management (SEC-04):** 27 formal test specifications verifying salted bcrypt hashing (work factor >= 10), server-side password policy, secret scanning, and `.env.example` governance. |
+| [production-smoke-test-and-rollback-plan.md](production-smoke-test-and-rollback-plan.md) | **Production Smoke Tests & Rollback Plan (`LBW-74`):** Executable smoke checklist, recorded local baseline evidence, and deployment/database/config rollback procedures. |
 
 ---
 
@@ -36,5 +37,8 @@ npm test
 
 # Run the projects-list vertical slice test directly
 node --experimental-strip-types --test tests/projects-list.test.mjs
+
+# Run automated smoke tests against a running local, staging, or production server
+npm run smoke-test -- --base-url http://127.0.0.1:3005
 ```
 

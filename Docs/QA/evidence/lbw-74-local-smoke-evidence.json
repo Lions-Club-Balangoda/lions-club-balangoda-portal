@@ -1,0 +1,253 @@
+{
+  "story": "LBW-74",
+  "baseUrl": "http://127.0.0.1:3005",
+  "strictHttps": false,
+  "allowWrites": false,
+  "startedAt": "2026-12-23T17:41:56.324Z",
+  "completedAt": "2026-12-23T17:42:27.885Z",
+  "totals": {
+    "total": 27,
+    "passed": 21,
+    "failed": 0,
+    "skipped": 6
+  },
+  "results": [
+    {
+      "id": "SMK-TLS-01",
+      "category": "Transport & Security",
+      "name": "HTTPS enforced on target URL",
+      "status": "SKIP",
+      "message": "Non-HTTPS local target; re-run with --strict-https on staging/prod (blocked by LBW-73)"
+    },
+    {
+      "id": "SMK-PUB-01",
+      "category": "Public Pages",
+      "name": "Homepage loads cleanly",
+      "status": "PASS",
+      "httpStatus": 200,
+      "durationMs": 4869,
+      "message": "HTTP 200 OK, no error marker"
+    },
+    {
+      "id": "SMK-PUB-02",
+      "category": "Public Pages",
+      "name": "Projects archive page loads cleanly",
+      "status": "PASS",
+      "httpStatus": 200,
+      "durationMs": 1854,
+      "message": "HTTP 200 OK, no error marker"
+    },
+    {
+      "id": "SMK-PUB-03",
+      "category": "Public Pages",
+      "name": "News & announcements page loads cleanly",
+      "status": "PASS",
+      "httpStatus": 200,
+      "durationMs": 1983,
+      "message": "HTTP 200 OK, no error marker"
+    },
+    {
+      "id": "SMK-PUB-04",
+      "category": "Public Pages",
+      "name": "Executive board directory loads cleanly",
+      "status": "PASS",
+      "httpStatus": 200,
+      "durationMs": 1372,
+      "message": "HTTP 200 OK, no error marker"
+    },
+    {
+      "id": "SMK-PUB-05",
+      "category": "Public Pages",
+      "name": "Volunteer registration page loads cleanly",
+      "status": "PASS",
+      "httpStatus": 200,
+      "durationMs": 1269,
+      "message": "HTTP 200 OK, no error marker"
+    },
+    {
+      "id": "SMK-PUB-06",
+      "category": "Public Pages",
+      "name": "Admin login page loads cleanly",
+      "status": "PASS",
+      "httpStatus": 200,
+      "durationMs": 763,
+      "message": "HTTP 200 OK, no error marker"
+    },
+    {
+      "id": "SMK-PUB-07",
+      "category": "Public Pages",
+      "name": "Contact / general inquiry page (/contact)",
+      "status": "SKIP",
+      "httpStatus": 404,
+      "durationMs": 1250,
+      "message": "Route /contact not yet merged on this build (pending LBW-33 / LBW-52 PR merge)"
+    },
+    {
+      "id": "SMK-SEC-01",
+      "category": "Transport & Security",
+      "name": "Core security response headers present",
+      "status": "PASS",
+      "message": "All 4 required headers present",
+      "headers": {
+        "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://images.unsplash.com https://res.cloudinary.com; connect-src 'self' https://api.cloudinary.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+        "x-content-type-options": "nosniff",
+        "x-frame-options": "DENY",
+        "referrer-policy": "strict-origin-when-cross-origin"
+      }
+    },
+    {
+      "id": "SMK-API-01",
+      "category": "Public APIs",
+      "name": "GET /api/projects returns published projects",
+      "status": "PASS",
+      "httpStatus": 200,
+      "durationMs": 153,
+      "message": "Returned 4 published project(s)"
+    },
+    {
+      "id": "SMK-API-02",
+      "category": "Public APIs",
+      "name": "Projects search & category filter API",
+      "status": "PASS",
+      "httpStatus": 200,
+      "durationMs": 108,
+      "message": "Filter query succeeded (1 match(es))"
+    },
+    {
+      "id": "SMK-API-03",
+      "category": "Public APIs",
+      "name": "Project detail page & API route",
+      "status": "PASS",
+      "httpStatus": 200,
+      "durationMs": 9586,
+      "message": "Verified slug \"dev-test-annual-free-cataract-surgery-vision-camp-2026\""
+    },
+    {
+      "id": "SMK-API-04",
+      "category": "Public APIs",
+      "name": "GET /api/news returns published news",
+      "status": "PASS",
+      "httpStatus": 200,
+      "durationMs": 684,
+      "message": "Returned 4 published news item(s)"
+    },
+    {
+      "id": "SMK-API-05",
+      "category": "Public APIs",
+      "name": "News detail page & API route",
+      "status": "PASS",
+      "httpStatus": 200,
+      "durationMs": 5596,
+      "message": "Verified slug \"official-launch-balangoda-web-portal\""
+    },
+    {
+      "id": "SMK-FRM-01",
+      "category": "Forms & Privacy",
+      "name": "Public GET /api/volunteer blocked (405)",
+      "status": "PASS",
+      "httpStatus": 405,
+      "durationMs": 209,
+      "message": "Correctly blocked with HTTP 405"
+    },
+    {
+      "id": "SMK-FRM-02",
+      "category": "Forms & Privacy",
+      "name": "Invalid POST /api/volunteer rejected with 400",
+      "status": "PASS",
+      "httpStatus": 400,
+      "durationMs": 60,
+      "message": "Server-side validation rejected malformed input (400)"
+    },
+    {
+      "id": "SMK-SEC-02",
+      "category": "Transport & Security",
+      "name": "Cross-site POST rejected by CSRF middleware (403)",
+      "status": "PASS",
+      "httpStatus": 403,
+      "durationMs": 11,
+      "message": "Cross-origin state-changing request blocked (403)"
+    },
+    {
+      "id": "SMK-AUTH-01",
+      "category": "Auth & RBAC",
+      "name": "Unauthenticated /admin redirects to /admin/login",
+      "status": "PASS",
+      "httpStatus": 307,
+      "durationMs": 9,
+      "message": "Redirected (307) to /admin/login?redirect=%2Fadmin"
+    },
+    {
+      "id": "SMK-AUTH-02",
+      "category": "Auth & RBAC",
+      "name": "Unauthenticated GET /api/admin/projects rejected",
+      "status": "PASS",
+      "httpStatus": 401,
+      "durationMs": 256,
+      "message": "Correctly rejected with HTTP 401"
+    },
+    {
+      "id": "SMK-AUTH-03",
+      "category": "Auth & RBAC",
+      "name": "Unauthenticated GET /api/admin/news rejected",
+      "status": "PASS",
+      "httpStatus": 401,
+      "durationMs": 230,
+      "message": "Correctly rejected with HTTP 401"
+    },
+    {
+      "id": "SMK-AUTH-04",
+      "category": "Auth & RBAC",
+      "name": "Unauthenticated GET /api/admin/submissions/volunteers rejected",
+      "status": "PASS",
+      "httpStatus": 401,
+      "durationMs": 249,
+      "message": "Correctly rejected with HTTP 401"
+    },
+    {
+      "id": "SMK-AUTH-05",
+      "category": "Auth & RBAC",
+      "name": "Unauthenticated GET /api/admin/submissions/export rejected",
+      "status": "PASS",
+      "httpStatus": 401,
+      "durationMs": 225,
+      "message": "Correctly rejected with HTTP 401"
+    },
+    {
+      "id": "SMK-AUTH-06",
+      "category": "Auth & RBAC",
+      "name": "Unauthenticated GET /api/admin/users rejected",
+      "status": "PASS",
+      "httpStatus": 401,
+      "durationMs": 430,
+      "message": "Correctly rejected with HTTP 401"
+    },
+    {
+      "id": "SMK-FRM-03",
+      "category": "Forms & Privacy",
+      "name": "Valid volunteer submission persisted & visible in admin",
+      "status": "SKIP",
+      "message": "Skipped write check (pass --allow-writes on staging/test window)"
+    },
+    {
+      "id": "SMK-AUTH-07",
+      "category": "Auth & RBAC",
+      "name": "Authenticated admin login, CSV export & logout flow",
+      "status": "SKIP",
+      "message": "Set SMOKE_ADMIN_EMAIL and SMOKE_ADMIN_PASSWORD to execute authenticated CMS smoke flow"
+    },
+    {
+      "id": "SMK-MED-01",
+      "category": "External Integrations",
+      "name": "Live Cloudinary image upload & deletion",
+      "status": "SKIP",
+      "message": "Pending live Cloudinary credentials & LBW-47 merge on Dev"
+    },
+    {
+      "id": "SMK-EML-01",
+      "category": "External Integrations",
+      "name": "Notification email delivery on submission",
+      "status": "SKIP",
+      "message": "Pending LBW-61 implementation & LBW-73 verified Resend domain (SPF/DKIM)"
+    }
+  ]
+}
