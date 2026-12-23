@@ -279,6 +279,7 @@ export interface CreateProjectInput {
   coverAssetId?: string | null;
   status?: ContentStatus;
   slug?: string;
+  gallery?: ProjectGalleryImage[];
   photos?: string[];
   impactMetrics?: ProjectImpactMetric[];
   rejectDuplicateSlug?: boolean;
@@ -295,6 +296,7 @@ export interface UpdateProjectInput {
   coverAssetId?: string | null;
   status?: ContentStatus;
   slug?: string;
+  gallery?: ProjectGalleryImage[];
   photos?: string[];
   impactMetrics?: ProjectImpactMetric[];
   rejectDuplicateSlug?: boolean;
@@ -652,6 +654,43 @@ export function getAllProjectsForAdmin(
 /**
  * Creates a new project in the database.
  */
+function insertGalleryRows(
+  db: DatabaseSync,
+  projectId: string,
+  items: ProjectGalleryImage[]
+): void {
+  const photoStmt = db.prepare(`
+    INSERT INTO project_gallery (image_id, project_id, image_url, caption, display_order, is_cover)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `);
+  const seenUrls = new Set<string>();
+  const sorted = items
+    .slice()
+    .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+
+  let orderIndex = 0;
+  for (const item of sorted) {
+    const cleanUrl = typeof item?.imageUrl === 'string' ? item.imageUrl.trim() : '';
+    if (!cleanUrl || seenUrls.has(cleanUrl)) continue;
+    seenUrls.add(cleanUrl);
+    const cleanCaption =
+      typeof item.caption === 'string' && item.caption.trim().length > 0
+        ? item.caption.trim()
+        : null;
+    photoStmt.run(
+      item.id && typeof item.id === 'string' && item.id.trim()
+        ? item.id.trim()
+        : 'gal-' + crypto.randomUUID(),
+      projectId,
+      cleanUrl,
+      cleanCaption,
+      orderIndex,
+      0
+    );
+    orderIndex += 1;
+  }
+}
+
 export function createProject(
   input: CreateProjectInput,
   authorId: string,
@@ -725,24 +764,17 @@ export function createProject(
         authorId
       );
 
-      // Insert gallery photos if provided
-      if (input.photos && Array.isArray(input.photos)) {
-        const photoStmt = db.prepare(`
-          INSERT INTO project_gallery (image_id, project_id, image_url, caption, display_order, is_cover)
-          VALUES (?, ?, ?, ?, ?, ?)
-        `);
-        input.photos.forEach((photoUrl, idx) => {
-          if (photoUrl && typeof photoUrl === 'string') {
-            photoStmt.run(
-              'gal-' + crypto.randomUUID(),
-              projectId,
-              photoUrl.trim(),
-              null,
-              idx,
-              idx === 0 ? 1 : 0
-            );
-          }
-        });
+      // Insert gallery photos if provided (prefer structured gallery, fallback to photos)
+      if (input.gallery !== undefined && Array.isArray(input.gallery)) {
+        insertGalleryRows(db, projectId, input.gallery);
+      } else if (input.photos && Array.isArray(input.photos)) {
+        insertGalleryRows(
+          db,
+          projectId,
+          input.photos
+            .filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
+            .map((url, idx) => ({ imageUrl: url.trim(), caption: null, displayOrder: idx }))
+        );
       }
 
       // Insert impact metrics if provided
@@ -884,25 +916,19 @@ export function updateProject(
         db.prepare(sql).run(...params);
       }
 
-      // Update gallery if photos are passed
-      if (input.photos !== undefined && Array.isArray(input.photos)) {
+      // Update gallery if structured gallery or photos are passed
+      if (input.gallery !== undefined && Array.isArray(input.gallery)) {
         db.prepare('DELETE FROM project_gallery WHERE project_id = ?').run(id);
-        const photoStmt = db.prepare(`
-          INSERT INTO project_gallery (image_id, project_id, image_url, caption, display_order, is_cover)
-          VALUES (?, ?, ?, ?, ?, ?)
-        `);
-        input.photos.forEach((photoUrl, idx) => {
-          if (photoUrl && typeof photoUrl === 'string') {
-            photoStmt.run(
-              'gal-' + crypto.randomUUID(),
-              id,
-              photoUrl.trim(),
-              null,
-              idx,
-              idx === 0 ? 1 : 0
-            );
-          }
-        });
+        insertGalleryRows(db, id, input.gallery);
+      } else if (input.photos !== undefined && Array.isArray(input.photos)) {
+        db.prepare('DELETE FROM project_gallery WHERE project_id = ?').run(id);
+        insertGalleryRows(
+          db,
+          id,
+          input.photos
+            .filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
+            .map((url, idx) => ({ imageUrl: url.trim(), caption: null, displayOrder: idx }))
+        );
       }
 
       // Update metrics if passed

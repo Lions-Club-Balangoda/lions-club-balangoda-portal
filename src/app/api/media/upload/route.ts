@@ -1,8 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { uploadMediaAsset } from '../../../../lib/media.ts';
+import { NextRequest, NextResponse } from 'next/server.js';
+import { authorizeRequest } from '../../../../lib/auth/session.ts';
+import { deleteMediaAsset, uploadMediaAsset } from '../../../../lib/media.ts';
 import { insertMediaAsset } from '../../../../lib/media-repository.ts';
 
-export async function POST(req: NextRequest) {
+export async function POST(req: NextRequest | Request) {
+  const auth = authorizeRequest(req, ['ADMIN', 'EDITOR']);
+  if (!auth.authorized) {
+    return NextResponse.json({ success: false, error: auth.error }, { status: auth.statusCode });
+  }
+
   try {
     const formData = await req.formData();
     const file = formData.get('file');
@@ -23,6 +29,7 @@ export async function POST(req: NextRequest) {
     const result = await uploadMediaAsset(buffer, fileName, {
       folder,
       altText,
+      uploadedBy: auth.user?.userId,
     });
 
     if (!result.success || !result.asset) {
@@ -33,11 +40,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Persist to database
+    // Persist to database; roll back remote storage upload if DB insert fails (no orphans)
     try {
       insertMediaAsset(result.asset);
-    } catch (dbErr) {
-      console.warn('[MediaUploadAPI] Warning: Failed to insert asset record to db:', dbErr);
+    } catch {
+      await deleteMediaAsset(result.asset.publicId).catch(() => null);
+      return NextResponse.json(
+        { success: false, error: 'Failed to persist uploaded media metadata.' },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json(
