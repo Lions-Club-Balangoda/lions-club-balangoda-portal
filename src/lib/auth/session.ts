@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { getDatabase } from '../db.ts';
 import { verifyPassword } from './password.ts';
-import { getServerSecret } from './secrets.ts';
+import { validateAuthSigningSecret } from './secrets.ts';
 import {
   getRevocationStore,
   getTokenRevocationKey,
@@ -45,7 +45,6 @@ export interface AuthFailureResult {
 
 export type AuthResult = AuthSuccessResult | AuthFailureResult;
 
-export const DEFAULT_SECRET = 'ci-test-secret-must-be-at-least-32-chars-long-balangoda-portal';
 export const TOKEN_EXPIRY_SECONDS = 60 * 60 * 8; // 8 hours
 export const SESSION_COOKIE_NAME = 'lions_session_token';
 export const DEFAULT_SESSION_EXPIRY_SECONDS = TOKEN_EXPIRY_SECONDS;
@@ -67,14 +66,18 @@ function fromBase64Url(str: string): string {
 }
 
 /**
- * Resolves the signing secret safely from environment secrets.
+ * Resolves the dedicated NEXTAUTH_SECRET signing secret without hardcoded fallbacks.
+ * Throws a safe configuration error if missing, placeholder, weak, or legacy-default.
  */
 export function getAuthSecret(): string {
-  try {
-    return getServerSecret('NEXTAUTH_SECRET', { fallback: DEFAULT_SECRET }) || DEFAULT_SECRET;
-  } catch {
-    return DEFAULT_SECRET;
+  const rawSecret = process.env.NEXTAUTH_SECRET;
+  const validation = validateAuthSigningSecret(rawSecret);
+  if (!validation.valid) {
+    throw new Error(
+      `Authentication configuration error: ${validation.reason || 'NEXTAUTH_SECRET is invalid.'}`
+    );
   }
+  return rawSecret!.trim();
 }
 
 /**
@@ -127,7 +130,17 @@ export function verifySessionToken(
   }
 
   const [encodedHeader, encodedPayload, signature] = parts;
-  const secret = customSecret || getAuthSecret();
+  let secret: string;
+  if (customSecret) {
+    secret = customSecret;
+  } else {
+    try {
+      secret = getAuthSecret();
+    } catch {
+      // Fail closed when NEXTAUTH_SECRET is missing or invalid
+      return null;
+    }
+  }
   const dataToSign = `${encodedHeader}.${encodedPayload}`;
 
   const expectedSignature = crypto
