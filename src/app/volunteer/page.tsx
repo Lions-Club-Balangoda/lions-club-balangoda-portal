@@ -150,9 +150,9 @@ function VolunteerRegistrationForm() {
         <span className="inline-block rounded-full bg-blue-50 px-3.5 py-1 text-xs font-bold text-blue-900 dark:bg-blue-950 dark:text-amber-300 mb-2">
           Public Volunteer Intake • Balangoda
         </span>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white tracking-tight">
           Volunteer Registration Form
-        </h2>
+        </h1>
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
           Fill in your details below to join our humanitarian initiatives. Our club officers will reach out to you with upcoming service camps and activities.
         </p>
