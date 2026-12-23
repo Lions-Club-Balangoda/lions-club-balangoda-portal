@@ -29,6 +29,7 @@ export interface Project {
   summary: string;
   description: string;
   coverImageUrl: string | null;
+  coverAssetId?: string | null;
   eventDate: string; // ISO Date YYYY-MM-DD
   location: string;
   status: ContentStatus;

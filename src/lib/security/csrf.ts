@@ -1,11 +1,12 @@
-import crypto from 'node:crypto';
-
 /**
  * Anti-CSRF Protection Module (SEC-05)
  *
- * Implements defenses against Cross-Site Request Forgery (CSRF):
- * 1. Cryptographically secure random anti-CSRF token generation (32 bytes).
- * 2. Constant-time token verification using crypto.timingSafeEqual to prevent side-channel timing leaks.
+ * Implements defenses against Cross-Site Request Forgery (CSRF) using Web Standard APIs
+ * so the module executes safely in both Next.js Edge Runtime (middleware) and Node.js:
+ * 1. Cryptographically secure random anti-CSRF token generation (32 bytes via Web Crypto).
+ * 2. Fixed-iteration XOR byte comparison avoiding early-exit on byte mismatches (note: unlike
+ *    native OpenSSL-backed crypto.timingSafeEqual in Node.js, a pure JS loop does not guarantee
+ *    strict JIT/hardware constant-time execution, though it avoids content-dependent short-circuiting).
  * 3. Origin & Fetch Metadata (Sec-Fetch-Site) verification on all state-changing methods (POST, PUT, PATCH, DELETE).
  * 4. Double-submit cookie & X-CSRF-Token header validation for cookie-based state-modifying requests.
  *
@@ -19,6 +20,8 @@ import crypto from 'node:crypto';
  * or standard HTML form submissions), Anti-CSRF verification is MANDATORY. This module provides complete
  * defense-in-depth covering both token validation and origin/Sec-Fetch-Site header enforcement.
  */
+
+const textEncoder = new TextEncoder();
 
 export const CSRF_HEADER_NAME = 'x-csrf-token';
 export const CSRF_COOKIE_NAME = 'lions_csrf_token';
@@ -36,14 +39,31 @@ export interface CsrfValidationResult {
 }
 
 /**
- * Generates a cryptographically strong anti-CSRF token (32 random bytes = 64 hex chars).
+ * Generates a cryptographically strong anti-CSRF token (32 random bytes = 64 hex chars)
+ * using the Web Crypto API (`crypto.getRandomValues`).
  */
 export function generateCsrfToken(): string {
-  return crypto.randomBytes(32).toString('hex');
+  if (typeof globalThis.crypto?.getRandomValues !== 'function') {
+    throw new Error('Web Crypto API (crypto.getRandomValues) is unavailable.');
+  }
+
+  const bytes = new Uint8Array(32);
+  globalThis.crypto.getRandomValues(bytes);
+
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return hex;
 }
 
 /**
- * Constant-time comparison of two tokens to defend against timing attacks.
+ * Compares two tokens across all UTF-8 bytes without short-circuiting on byte mismatch.
+ *
+ * Security note: Preserves synchronous Edge Runtime compatibility without `node:crypto` or
+ * `Buffer`. Unlike Node's native `crypto.timingSafeEqual`, a JavaScript loop cannot strictly
+ * guarantee constant-time execution against JIT or CPU microarchitectural side channels, and
+ * length mismatches return early (matching the prior Buffer length check).
  */
 export function verifyCsrfToken(
   submittedToken: string | null | undefined,
@@ -53,23 +73,24 @@ export function verifyCsrfToken(
     return false;
   }
 
-  // Tokens must be non-empty strings of identical character length
+  // Tokens must be non-empty strings of identical byte length
   if (typeof submittedToken !== 'string' || typeof storedToken !== 'string') {
     return false;
   }
 
-  const subBuf = Buffer.from(submittedToken, 'utf8');
-  const storedBuf = Buffer.from(storedToken, 'utf8');
+  const subBytes = textEncoder.encode(submittedToken);
+  const storedBytes = textEncoder.encode(storedToken);
 
-  if (subBuf.length !== storedBuf.length) {
+  if (subBytes.length !== storedBytes.length) {
     return false;
   }
 
-  try {
-    return crypto.timingSafeEqual(subBuf, storedBuf);
-  } catch {
-    return false;
+  let diff = 0;
+  for (let i = 0; i < subBytes.length; i++) {
+    diff |= subBytes[i] ^ storedBytes[i];
   }
+
+  return diff === 0;
 }
 
 /**
