@@ -1,7 +1,7 @@
 'use client';
 
 /* eslint-disable @next/next/no-img-element */
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useId } from 'react';
 import { buildCloudinaryGalleryVariantUrl, getGalleryImageAlt } from '../../lib/gallery-media.ts';
 import type { ProjectGalleryImage } from '../../types/project.ts';
 
@@ -10,8 +10,18 @@ interface ProjectGalleryProps {
   projectTitle: string;
 }
 
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export const ProjectGallery: React.FC<ProjectGalleryProps> = ({ photos = [], projectTitle }) => {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const triggerButtonRef = useRef<HTMLButtonElement | null>(null);
+  const wasOpenRef = useRef(false);
+
+  const counterId = useId();
+  const captionId = useId();
 
   const validPhotos = React.useMemo(() => {
     if (!photos || !Array.isArray(photos)) return [];
@@ -21,10 +31,17 @@ export const ProjectGallery: React.FC<ProjectGalleryProps> = ({ photos = [], pro
   const numPhotos = validPhotos.length;
   const isOpen = lightboxIndex !== null && lightboxIndex >= 0 && lightboxIndex < numPhotos;
   const currentPhoto = isOpen ? validPhotos[lightboxIndex] : null;
+  const currentCaption =
+    currentPhoto && typeof currentPhoto.caption === 'string' ? currentPhoto.caption.trim() : '';
   const currentPhotoAlt =
     isOpen && currentPhoto && lightboxIndex !== null
       ? getGalleryImageAlt(currentPhoto, projectTitle, lightboxIndex, numPhotos)
       : '';
+
+  const openLightbox = useCallback((idx: number, triggerEl: HTMLButtonElement | null) => {
+    triggerButtonRef.current = triggerEl;
+    setLightboxIndex(idx);
+  }, []);
 
   const handleClose = useCallback(() => {
     setLightboxIndex(null);
@@ -44,23 +61,80 @@ export const ProjectGallery: React.FC<ProjectGalleryProps> = ({ photos = [], pro
     });
   }, [numPhotos]);
 
-  // Keyboard navigation for Lightbox (ESC, Left, Right)
+  // Body scroll lock, initial modal focus, and focus restoration on close (AC-7, AC-8)
+  useEffect(() => {
+    if (isOpen) {
+      wasOpenRef.current = true;
+      const previousOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      closeButtonRef.current?.focus();
+
+      return () => {
+        document.body.style.overflow = previousOverflow;
+      };
+    }
+
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const trigger = triggerButtonRef.current;
+      triggerButtonRef.current = null;
+      if (trigger && trigger.isConnected) {
+        trigger.focus();
+      }
+    }
+  }, [isOpen]);
+
+  // Keyboard navigation & Tab focus trap while Lightbox is open (ESC, Arrows, Tab/Shift+Tab)
   useEffect(() => {
     if (!isOpen) return;
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
         handleClose();
       } else if (e.key === 'ArrowLeft') {
-        handlePrev();
+        if (numPhotos > 1) {
+          e.preventDefault();
+          handlePrev();
+        }
       } else if (e.key === 'ArrowRight') {
-        handleNext();
+        if (numPhotos > 1) {
+          e.preventDefault();
+          handleNext();
+        }
+      } else if (e.key === 'Tab') {
+        const dialogEl = dialogRef.current;
+        if (!dialogEl) return;
+
+        const focusables = Array.from(
+          dialogEl.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        ).filter((el) => el.getAttribute('aria-hidden') !== 'true');
+
+        if (focusables.length === 0) {
+          e.preventDefault();
+          return;
+        }
+
+        const firstEl = focusables[0];
+        const lastEl = focusables[focusables.length - 1];
+        const activeEl = document.activeElement as HTMLElement | null;
+
+        if (!dialogEl.contains(activeEl)) {
+          e.preventDefault();
+          firstEl.focus();
+        } else if (e.shiftKey && activeEl === firstEl) {
+          e.preventDefault();
+          lastEl.focus();
+        } else if (!e.shiftKey && activeEl === lastEl) {
+          e.preventDefault();
+          firstEl.focus();
+        }
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, handleClose, handlePrev, handleNext]);
+  }, [isOpen, numPhotos, handleClose, handlePrev, handleNext]);
 
   // AC-2: Missing optional data (photos) is handled without empty boxes or errors.
   if (numPhotos === 0) {
@@ -104,7 +178,7 @@ export const ProjectGallery: React.FC<ProjectGalleryProps> = ({ photos = [], pro
             >
               <button
                 type="button"
-                onClick={() => setLightboxIndex(idx)}
+                onClick={(e) => openLightbox(idx, e.currentTarget)}
                 aria-label={`View enlarged photo: ${photoAlt}`}
                 className="relative aspect-video sm:aspect-[4/3] w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
               >
@@ -134,42 +208,50 @@ export const ProjectGallery: React.FC<ProjectGalleryProps> = ({ photos = [], pro
       {/* Accessible Lightbox Modal */}
       {isOpen && currentPhoto && (
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
-          aria-label="Enlarged photo preview"
+          aria-label={`${projectTitle} enlarged photo preview`}
+          aria-describedby={currentCaption ? captionId : counterId}
           data-testid="gallery-lightbox"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4 sm:p-6 backdrop-blur-sm animate-in fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-3 sm:p-6 backdrop-blur-sm animate-in fade-in"
           onClick={handleClose}
         >
           {/* Modal Container */}
           <div
-            className="relative flex flex-col max-h-[92vh] max-w-5xl w-full items-center justify-center text-white"
+            className="relative flex flex-col max-h-[92vh] max-w-5xl w-full items-center justify-center text-white min-w-0"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Top Bar with Counter and Close Button */}
-            <div className="flex w-full items-center justify-between pb-3 text-xs sm:text-sm text-zinc-300">
-              <span data-testid="lightbox-counter" className="font-medium">
+            <div className="flex w-full items-center justify-between gap-3 pb-3 text-xs sm:text-sm text-zinc-300">
+              <span
+                id={counterId}
+                data-testid="lightbox-counter"
+                aria-live="polite"
+                className="font-medium"
+              >
                 Photo {(lightboxIndex ?? 0) + 1} of {validPhotos.length}
               </span>
               <button
+                ref={closeButtonRef}
                 type="button"
                 data-testid="lightbox-close-btn"
                 onClick={handleClose}
                 aria-label="Close photo preview"
-                className="rounded-full bg-white/10 p-2 text-white hover:bg-white/20 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-400"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full bg-white/15 p-2 text-white hover:bg-white/25 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
               >
                 ✕
               </button>
             </div>
 
             {/* Main Image with Navigation Arrows */}
-            <div className="relative flex items-center justify-center w-full overflow-hidden rounded-xl bg-zinc-950 max-h-[75vh]">
+            <div className="relative flex items-center justify-center w-full min-h-[200px] overflow-hidden rounded-xl bg-zinc-950 max-h-[70vh] sm:max-h-[75vh]">
               <img
                 data-testid="lightbox-image"
                 src={buildCloudinaryGalleryVariantUrl(currentPhoto.imageUrl, 'lightbox')}
                 alt={currentPhotoAlt}
                 decoding="async"
-                className="max-h-[75vh] w-auto max-w-full object-contain"
+                className="max-h-[70vh] sm:max-h-[75vh] w-auto max-w-full object-contain"
               />
 
               {validPhotos.length > 1 && (
@@ -179,7 +261,7 @@ export const ProjectGallery: React.FC<ProjectGalleryProps> = ({ photos = [], pro
                     data-testid="lightbox-prev-btn"
                     onClick={handlePrev}
                     aria-label="Previous photograph"
-                    className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-2 sm:p-3 text-white hover:bg-black/80 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 rounded-full bg-black/70 p-2 sm:p-3 text-white hover:bg-black/85 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                   >
                     ❮
                   </button>
@@ -188,7 +270,7 @@ export const ProjectGallery: React.FC<ProjectGalleryProps> = ({ photos = [], pro
                     data-testid="lightbox-next-btn"
                     onClick={handleNext}
                     aria-label="Next photograph"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-black/60 p-2 sm:p-3 text-white hover:bg-black/80 transition-colors focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 rounded-full bg-black/70 p-2 sm:p-3 text-white hover:bg-black/85 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                   >
                     ❯
                   </button>
@@ -197,12 +279,13 @@ export const ProjectGallery: React.FC<ProjectGalleryProps> = ({ photos = [], pro
             </div>
 
             {/* Bottom Caption */}
-            {currentPhoto.caption && (
+            {currentCaption && (
               <p
+                id={captionId}
                 data-testid="lightbox-caption"
-                className="mt-3 text-center text-xs sm:text-sm text-zinc-300 max-w-2xl px-4"
+                className="mt-3 text-center text-xs sm:text-sm text-zinc-200 max-w-2xl px-4 break-words"
               >
-                {currentPhoto.caption}
+                {currentCaption}
               </p>
             )}
           </div>
