@@ -59,11 +59,24 @@ export function formatNewsDate(dateString: string): string {
 }
 
 /**
+ * Checks whether a news item or announcement has passed its optional expiry timestamp.
+ */
+export function isNewsItemExpired(
+  item: Pick<NewsItem, 'expireDate'>,
+  now: Date = new Date()
+): boolean {
+  if (!item.expireDate) return false;
+  const expiryMs = new Date(item.expireDate).getTime();
+  if (Number.isNaN(expiryMs)) return false;
+  return expiryMs <= now.getTime();
+}
+
+/**
  * Filters and sorts news items for public presentation.
  *
  * Acceptance criteria satisfied:
  * - Public news page lists published items newest first with title, date and summary.
- * - Draft/unpublished items are NEVER exposed.
+ * - Draft/unpublished and expired items are NEVER exposed.
  * - Pinned announcements are given prominence while maintaining chronological order.
  */
 export function filterPublishedNews(
@@ -77,6 +90,11 @@ export function filterPublishedNews(
     .filter((item) => {
       // 1. Strict status check: Public portal MUST only display PUBLISHED items
       if (status !== 'ALL' && item.status !== status) {
+        return false;
+      }
+
+      // 2. Exclude expired announcements from public lists
+      if (isNewsItemExpired(item)) {
         return false;
       }
 
@@ -122,8 +140,8 @@ export function getNewsBySlug(slug: string, items: NewsItem[] = SEED_NEWS): News
   const found = items.find((item) => item.slug.toLowerCase() === normalizedSlug);
   if (!found) return null;
 
-  // Strict defense: Reject if not published
-  if (found.status !== 'PUBLISHED') {
+  // Strict defense: Reject if not published or already expired
+  if (found.status !== 'PUBLISHED' || isNewsItemExpired(found)) {
     return null;
   }
 

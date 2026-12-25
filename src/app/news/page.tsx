@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Metadata } from 'next';
+import { connection } from 'next/server';
 import { NewsList } from '../../components/news/NewsList.tsx';
 import { getPublishedNewsFromDb } from '../../lib/news-repository.ts';
 
@@ -9,7 +10,8 @@ export const metadata: Metadata = {
     'Stay updated with official news, press releases, and upcoming community activities from the Lions Club of Balangoda (District 306).',
 };
 
-export default function NewsPage() {
+export default async function NewsPage() {
+  await connection();
   const publishedNews = getPublishedNewsFromDb();
 
   return (
