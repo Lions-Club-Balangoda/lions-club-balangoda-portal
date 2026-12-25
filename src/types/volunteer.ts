@@ -33,6 +33,7 @@ export interface VolunteerRegistrationInput {
   phoneNumber: string;
   areaOfInterest: VolunteerAreaOfInterest;
   motivationStatement?: string;
+  privacyConsent: boolean;
 }
 
 export interface VolunteerApplicationRecord {
@@ -43,6 +44,9 @@ export interface VolunteerApplicationRecord {
   areaOfInterest: string;
   motivationStatement: string | null;
   status: VolunteerStatus;
+  privacyConsent: boolean;
+  privacyConsentAt: string | null;
+  privacyNoticeVersion: string | null;
   submittedAt: string;
   updatedAt: string;
 }

@@ -7,6 +7,7 @@ import type { UserRole } from '../../../../types/rbac';
 import type { NewsType } from '../../../../types/news';
 import { AdminSidebar } from '../../../../components/admin/AdminSidebar';
 import { AdminHeader } from '../../../../components/admin/AdminHeader';
+import { RichTextEditor } from '../../../../components/admin/RichTextEditor';
 
 interface AuthSessionUser {
   userId: string;
@@ -388,18 +389,13 @@ export default function AdminNewsCreatePage() {
                 >
                   Article Body Content <span className="text-red-500">*</span>
                 </label>
-                <textarea
+                <RichTextEditor
                   id="news-content"
-                  rows={8}
-                  required
                   value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder="Write the full news announcement content here. Basic HTML formatting tags (<p>, <strong>, <em>, <ul>, <li>) are supported and sanitized against XSS."
-                  className={`w-full px-4 py-3 rounded-xl text-sm font-mono bg-zinc-50 dark:bg-zinc-800 border ${
-                    fieldErrors.content
-                      ? 'border-red-500 focus:ring-red-500'
-                      : 'border-zinc-200 dark:border-zinc-700 focus:ring-amber-500'
-                  } text-zinc-900 dark:text-white focus:outline-none focus:ring-2 leading-relaxed`}
+                  onChange={setContent}
+                  hasError={Boolean(fieldErrors.content)}
+                  ariaLabel="Article Body Content"
+                  placeholder="Write the full news announcement using headings, bold/italic text, lists, links, or inline images..."
                 />
                 {fieldErrors.content && (
                   <p
