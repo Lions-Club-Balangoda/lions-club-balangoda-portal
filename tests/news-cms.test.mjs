@@ -769,4 +769,98 @@ describe('News & Announcements CMS Management Test Suite', () => {
       assert.ok(content.includes('Yes, Unpublish and Move to Drafts'));
     });
   });
+
+  /* =========================================================================
+   * Pinning & Expiry Date Lifecycle
+   * ========================================================================= */
+  describe('Pinning & Expiry Date Lifecycle', () => {
+    it('hides expired published announcements from public list/detail APIs while keeping them in admin list', async () => {
+      const futureIso = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      const activePinned = createNews(
+        {
+          title: 'Active Pinned Urgent Notice',
+          content: '<p>Active urgent notice content.</p>',
+          newsType: 'ANNOUNCEMENT',
+          isPinned: true,
+          expireDate: futureIso,
+          status: 'PUBLISHED',
+        },
+        adminUser.userId,
+        testDb
+      );
+
+      const expiredPinned = createNews(
+        {
+          title: 'Expired Pinned Announcement Should Retire',
+          content: '<p>This notice has expired.</p>',
+          newsType: 'ANNOUNCEMENT',
+          isPinned: true,
+          expireDate: futureIso,
+          status: 'PUBLISHED',
+        },
+        adminUser.userId,
+        testDb
+      );
+
+      // Simulate time passing by setting expire_date directly in the past in SQLite
+      const pastIso = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      testDb
+        .prepare('UPDATE news_announcements SET expire_date = ? WHERE news_id = ?')
+        .run(pastIso, expiredPinned.id);
+
+      // 1. Public repository list excludes expired announcement, keeps active pinned one
+      const publicList = getPublishedNewsFromDb({}, testDb);
+      assert.ok(
+        publicList.some((item) => item.id === activePinned.id),
+        'Active pinned announcement must appear in public list'
+      );
+      assert.ok(
+        !publicList.some((item) => item.id === expiredPinned.id),
+        'Expired announcement must automatically disappear from public list'
+      );
+
+      // 2. Public slug lookup & API routes reject expired announcement
+      assert.strictEqual(
+        getPublishedNewsBySlugFromDb(expiredPinned.slug, testDb),
+        null,
+        'Expired announcement slug must return null from public repository'
+      );
+
+      const publicListRes = await publicNewsRoute(new Request('http://localhost:3000/api/news'));
+      assert.strictEqual(publicListRes.status, 200);
+      const publicListJson = await publicListRes.json();
+      assert.ok(
+        !publicListJson.data.some((item) => item.id === expiredPinned.id),
+        'Expired announcement must not appear in GET /api/news'
+      );
+
+      const publicDetailRes = await publicNewsBySlugRoute(
+        new Request(`http://localhost:3000/api/news/${expiredPinned.slug}`),
+        { params: Promise.resolve({ slug: expiredPinned.slug }) }
+      );
+      assert.strictEqual(
+        publicDetailRes.status,
+        404,
+        'Expired announcement must return 404 on GET /api/news/[slug]'
+      );
+
+      // 3. Admin repository list still retains the expired announcement
+      const adminList = getAllNewsForAdmin({}, testDb);
+      const foundInAdmin = adminList.find((item) => item.id === expiredPinned.id);
+      assert.ok(foundInAdmin, 'Expired announcement must remain visible in admin list');
+      assert.strictEqual(foundInAdmin.expireDate, pastIso);
+
+      // Cleanup
+      deleteNews(activePinned.id, testDb);
+      deleteNews(expiredPinned.id, testDb);
+    });
+
+    it('rejects past expiry date during update validation', () => {
+      const pastDateResult = validateNewsUpdateInput({
+        expireDate: '2020-01-01T00:00:00.000Z',
+      });
+      assert.strictEqual(pastDateResult.isValid, false);
+      assert.ok(pastDateResult.errors.expireDate);
+    });
+  });
 });

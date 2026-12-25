@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   filterPublishedNews,
   getNewsBySlug,
+  isNewsItemExpired,
   sanitizeNewsContent,
   sanitizeNewsQuery,
   formatNewsDate,
@@ -163,5 +164,39 @@ describe('News and Announcements Public Archive (LBW-37, EPIC-04) Test Suite', (
     // Unknown slug returns null
     const notFound = getPublishedNewsBySlugFromDb('invalid-test-slug-999');
     assert.strictEqual(notFound, null, 'Unknown slug must return null');
+  });
+
+  it('TC-NEWS-010: Expired announcements are excluded from filterPublishedNews and getNewsBySlug', () => {
+    const pastIso = new Date(Date.now() - 3600 * 1000).toISOString();
+    const futureIso = new Date(Date.now() + 3600 * 1000).toISOString();
+
+    const expiredItem = {
+      ...SEED_NEWS[0],
+      id: 'expired-seed-item',
+      slug: 'expired-seed-item',
+      title: 'Expired Pinned Notice',
+      isPinned: true,
+      status: 'PUBLISHED',
+      expireDate: pastIso,
+    };
+    const activeItem = {
+      ...SEED_NEWS[0],
+      id: 'active-seed-item',
+      slug: 'active-seed-item',
+      title: 'Active Pinned Notice',
+      isPinned: true,
+      status: 'PUBLISHED',
+      expireDate: futureIso,
+    };
+
+    assert.strictEqual(isNewsItemExpired(expiredItem), true);
+    assert.strictEqual(isNewsItemExpired(activeItem), false);
+
+    const filtered = filterPublishedNews([expiredItem, activeItem]);
+    assert.strictEqual(filtered.length, 1);
+    assert.strictEqual(filtered[0].id, 'active-seed-item');
+
+    assert.strictEqual(getNewsBySlug('expired-seed-item', [expiredItem, activeItem]), null);
+    assert.ok(getNewsBySlug('active-seed-item', [expiredItem, activeItem]));
   });
 });

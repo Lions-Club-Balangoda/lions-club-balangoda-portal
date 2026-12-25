@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import crypto from 'node:crypto';
 import { getDatabase } from './db.ts';
-import { sanitizeNewsQuery, sanitizeNewsContent } from './news.ts';
+import { sanitizeNewsQuery, sanitizeNewsContent, isNewsItemExpired } from './news.ts';
 import { sanitizeSlug } from './projects.ts';
 import type { NewsItem, NewsType, ContentStatus } from '../types/news.ts';
 import { SEED_NEWS } from '../data/mock-news.ts';
@@ -91,6 +91,7 @@ export function getPublishedNewsFromDb(
       FROM news_announcements n
       LEFT JOIN users u ON n.author_id = u.user_id
       WHERE n.status = 'PUBLISHED'
+        AND (n.expire_date IS NULL OR n.expire_date = '' OR datetime(n.expire_date) > datetime('now'))
     `;
 
     const params: (string | number)[] = [];
@@ -114,7 +115,7 @@ export function getPublishedNewsFromDb(
 
     if (!rows || rows.length === 0) {
       // Fallback to static seed data if db table has no rows
-      return SEED_NEWS.filter((item) => item.status === 'PUBLISHED');
+      return SEED_NEWS.filter((item) => item.status === 'PUBLISHED' && !isNewsItemExpired(item));
     }
 
     return rows.map(mapRowToNewsItem);
@@ -124,7 +125,7 @@ export function getPublishedNewsFromDb(
       '[NewsRepository] Error querying news: sanitized fallback used',
       (err as Error)?.message
     );
-    return SEED_NEWS.filter((item) => item.status === 'PUBLISHED');
+    return SEED_NEWS.filter((item) => item.status === 'PUBLISHED' && !isNewsItemExpired(item));
   }
 }
 
@@ -161,6 +162,7 @@ export function getPublishedNewsBySlugFromDb(
       FROM news_announcements n
       LEFT JOIN users u ON n.author_id = u.user_id
       WHERE n.slug = ? AND n.status = 'PUBLISHED'
+        AND (n.expire_date IS NULL OR n.expire_date = '' OR datetime(n.expire_date) > datetime('now'))
       LIMIT 1
     `;
 
@@ -170,7 +172,10 @@ export function getPublishedNewsBySlugFromDb(
     if (!row) {
       // Fallback to seed data lookup
       const fallback = SEED_NEWS.find(
-        (item) => item.slug.toLowerCase() === slug.toLowerCase() && item.status === 'PUBLISHED'
+        (item) =>
+          item.slug.toLowerCase() === slug.toLowerCase() &&
+          item.status === 'PUBLISHED' &&
+          !isNewsItemExpired(item)
       );
       return fallback || null;
     }
@@ -182,7 +187,10 @@ export function getPublishedNewsBySlugFromDb(
       (err as Error)?.message
     );
     const fallback = SEED_NEWS.find(
-      (item) => item.slug.toLowerCase() === slug.toLowerCase() && item.status === 'PUBLISHED'
+      (item) =>
+        item.slug.toLowerCase() === slug.toLowerCase() &&
+        item.status === 'PUBLISHED' &&
+        !isNewsItemExpired(item)
     );
     return fallback || null;
   }

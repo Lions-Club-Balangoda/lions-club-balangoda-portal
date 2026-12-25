@@ -57,7 +57,7 @@ export function isRapidDuplicateSubmission(
   email: string,
   windowSeconds = RAPID_SUBMISSION_WINDOW_SECONDS
 ): boolean {
-  const db = getDatabase();
+  const db = getVolunteersDb();
   const normalizedEmail = email.trim().toLowerCase();
   const cutoffTime = new Date(Date.now() - windowSeconds * 1000).toISOString();
 
@@ -103,7 +103,7 @@ export async function saveVolunteerApplication(
   const privacyNoticeVersion = privacyConsent ? PRIVACY_NOTICE_VERSION : null;
 
   // 2. Persist locally to SQLite database
-  const db = getDatabase();
+  const db = getVolunteersDb();
   const stmt = db.prepare(`
     INSERT INTO volunteer_applications (
       application_id, full_name, email, phone_number,
