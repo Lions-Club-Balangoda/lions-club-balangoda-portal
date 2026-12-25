@@ -13,6 +13,7 @@
 
 import type { DatabaseSync } from 'node:sqlite';
 import { getDatabase } from './db.ts';
+import { PRIVACY_NOTICE_VERSION } from './privacy.ts';
 import {
   CsvExportLimitExceededError,
   MAX_CSV_EXPORT_ROWS,
@@ -97,14 +98,19 @@ export async function saveVolunteerApplication(
   const applicationId = `vol_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
   const submittedAt = new Date().toISOString();
   const defaultStatus: VolunteerStatus = 'New';
+  const privacyConsent = input.privacyConsent === true;
+  const privacyConsentAt = privacyConsent ? submittedAt : null;
+  const privacyNoticeVersion = privacyConsent ? PRIVACY_NOTICE_VERSION : null;
 
   // 2. Persist locally to SQLite database
   const db = getDatabase();
   const stmt = db.prepare(`
     INSERT INTO volunteer_applications (
       application_id, full_name, email, phone_number,
-      area_of_interest, motivation_statement, status, submitted_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      area_of_interest, motivation_statement, status,
+      privacy_consent, privacy_consent_at, privacy_notice_version,
+      submitted_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   stmt.run(
@@ -115,6 +121,9 @@ export async function saveVolunteerApplication(
     input.areaOfInterest,
     input.motivationStatement ? input.motivationStatement.trim() : null,
     defaultStatus,
+    privacyConsent ? 1 : 0,
+    privacyConsentAt,
+    privacyNoticeVersion,
     submittedAt,
     submittedAt
   );
@@ -141,6 +150,9 @@ export async function saveVolunteerApplication(
           area_of_interest: input.areaOfInterest,
           motivation_statement: input.motivationStatement ? input.motivationStatement.trim() : null,
           status: defaultStatus,
+          privacy_consent: privacyConsent,
+          privacy_consent_at: privacyConsentAt,
+          privacy_notice_version: privacyNoticeVersion,
         }),
       });
     } catch {
@@ -173,6 +185,9 @@ export function getVolunteerApplications(limit = 50, offset = 0): VolunteerAppli
       area_of_interest AS areaOfInterest,
       motivation_statement AS motivationStatement,
       status,
+      privacy_consent AS privacyConsent,
+      privacy_consent_at AS privacyConsentAt,
+      privacy_notice_version AS privacyNoticeVersion,
       submitted_at AS submittedAt,
       updated_at AS updatedAt
     FROM volunteer_applications
@@ -180,9 +195,14 @@ export function getVolunteerApplications(limit = 50, offset = 0): VolunteerAppli
     LIMIT ? OFFSET ?
   `
     )
-    .all(limit, offset) as VolunteerApplicationRecord[];
+    .all(limit, offset) as Array<
+    Omit<VolunteerApplicationRecord, 'privacyConsent'> & { privacyConsent: number | boolean }
+  >;
 
-  return rows;
+  return rows.map((row) => ({
+    ...row,
+    privacyConsent: Boolean(row.privacyConsent),
+  }));
 }
 
 export const VALID_VOLUNTEER_STATUSES = [

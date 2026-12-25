@@ -7,63 +7,50 @@ export function HeroSection() {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="relative overflow-hidden bg-gradient-to-b from-blue-950 via-blue-900 to-blue-950 text-white py-16 sm:py-24 lg:py-32"
+      className="relative -mt-16 sm:-mt-20 flex min-h-[90vh] w-full items-center justify-center overflow-hidden bg-gradient-to-br from-[#3A0000] via-[#680000] to-[#2B0000] pt-28 pb-20 sm:pt-36 sm:pb-24 text-white"
     >
-      {/* Background glow & decorative accents */}
+      {/* Subtle architectural depth overlay */}
       <div
-        className="absolute inset-0 opacity-10 bg-[radial-gradient(#f59e0b_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_center,rgba(245,184,0,0.16),transparent_62%)]"
         aria-hidden="true"
       />
       <div
-        className="absolute -top-40 -right-40 w-96 h-96 rounded-full bg-amber-500/15 blur-3xl pointer-events-none"
-        aria-hidden="true"
-      />
-      <div
-        className="absolute -bottom-40 -left-40 w-96 h-96 rounded-full bg-blue-500/15 blur-3xl pointer-events-none"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/25 via-transparent to-black/40"
         aria-hidden="true"
       />
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl">
-          {/* Badge: District & Motto */}
-          <div className="inline-flex items-center gap-2 rounded-full bg-amber-500/10 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-amber-300 border border-amber-500/25 mb-6">
-            <span
-              className="flex h-2 w-2 rounded-full bg-amber-400 animate-pulse"
-              aria-hidden="true"
-            />
-            <span>{CLUB_CONTACT_INFO.district}</span>
-            <span className="text-amber-500/60" aria-hidden="true">
-              •
-            </span>
-            <span>Motto: &quot;{CLUB_MISSION_VISION.motto}&quot;</span>
-          </div>
+      <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
+        <div className="mx-auto max-w-4xl">
+          {/* Eyebrow */}
+          <p className="text-xs sm:text-sm font-bold uppercase tracking-[0.22em] text-[#F5B800] mb-5">
+            {CLUB_CONTACT_INFO.district} • Sri Lanka
+          </p>
 
-          {/* Primary Heading */}
+          {/* Two-line bold display headline (white + golden amber) */}
           <h1
             id="hero-heading"
-            className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight"
+            className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.08] text-white"
           >
-            Serving the Community of{' '}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-amber-200">
-              Balangoda
-            </span>{' '}
-            with Dignity and Purpose.
+            Lions Club of <span className="block text-[#F5B800] mt-1">Balangoda</span>
           </h1>
 
-          {/* Subtitle Narrative */}
-          <p className="mt-6 text-base sm:text-lg lg:text-xl text-zinc-300 leading-relaxed">
+          {/* Motto & concise purpose */}
+          <p className="mt-6 text-lg sm:text-xl font-semibold text-white/95 tracking-wide">
+            &ldquo;{CLUB_MISSION_VISION.motto}&rdquo; — Serving with Dignity and Purpose
+          </p>
+          <p className="mx-auto mt-4 max-w-2xl text-sm sm:text-base text-white/80 leading-relaxed">
             {CLUB_MISSION_VISION.purpose}
           </p>
 
-          {/* Primary CTAs */}
-          <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+          {/* Primary gold pill CTA with deep maroon text + secondary white outline pill */}
+          <div className="mt-10 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-4">
             <Link
               href="/projects"
-              className="inline-flex items-center justify-center rounded-xl bg-amber-500 px-6 py-3.5 text-sm sm:text-base font-bold text-blue-950 transition-all hover:bg-amber-400 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 shadow-md active:scale-[0.98]"
+              className="inline-flex items-center justify-center gap-2 rounded-full bg-[#F5B800] px-8 py-4 text-sm sm:text-base font-extrabold text-[#4A0000] shadow-lg transition-all hover:bg-[#E0A800] hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F5B800] active:scale-[0.98]"
             >
-              Explore Our Projects
+              <span>Explore Our Projects</span>
               <svg
-                className="ml-2 h-4 w-4"
+                className="h-4 w-4"
                 fill="none"
                 viewBox="0 0 24 24"
                 strokeWidth={2.5}
@@ -80,29 +67,19 @@ export function HeroSection() {
 
             <Link
               href="/volunteer"
-              className="inline-flex items-center justify-center rounded-xl bg-white/10 px-6 py-3.5 text-sm sm:text-base font-bold text-white backdrop-blur-sm border border-white/20 transition-all hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.98]"
+              className="inline-flex items-center justify-center rounded-full border border-white/40 bg-white/10 px-8 py-4 text-sm sm:text-base font-bold text-white backdrop-blur-sm transition-all hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.98]"
             >
               Join as a Volunteer
             </Link>
           </div>
-
-          {/* Quick Pillar Anchors */}
-          <div className="mt-12 pt-8 border-t border-blue-800/60 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-semibold text-zinc-300">
-            <div className="flex items-center gap-2">
-              <span className="text-amber-400 text-sm">👁️</span> Vision Care
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-amber-400 text-sm">📚</span> Youth Education
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-amber-400 text-sm">🌱</span> Conservation
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-amber-400 text-sm">🤝</span> Famine Relief
-            </div>
-          </div>
         </div>
       </div>
+
+      {/* Subtle gold bottom hairline accent */}
+      <div
+        className="absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-transparent via-[#F5B800] to-transparent opacity-80"
+        aria-hidden="true"
+      />
     </section>
   );
 }

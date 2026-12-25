@@ -38,6 +38,7 @@ describe('Public Form Spam & Abuse Protection (LBW-53) Test Suite', () => {
       phoneNumber: '+94 77 123 4567',
       areaOfInterest: 'Vision Care & Healthcare',
       motivationStatement: 'Happy to assist with eye camps.',
+      privacyConsent: true,
       [HONEYPOT_FIELD_NAME]: '',
     };
 

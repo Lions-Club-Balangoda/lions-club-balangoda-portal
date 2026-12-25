@@ -3,6 +3,8 @@
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { VOLUNTEER_AREAS_OF_INTEREST } from '../../types/volunteer.ts';
+import { PRIVACY_CONSENT_ERROR_MESSAGE } from '../../lib/privacy.ts';
+import { PrivacyConsentField } from '../../components/forms/PrivacyConsentField.tsx';
 import { HoneypotField } from '../../components/forms/HoneypotField';
 
 function VolunteerRegistrationForm() {
@@ -11,6 +13,7 @@ function VolunteerRegistrationForm() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [areaOfInterest, setAreaOfInterest] = useState<string>(VOLUNTEER_AREAS_OF_INTEREST[0]);
   const [motivationStatement, setMotivationStatement] = useState('');
+  const [privacyConsent, setPrivacyConsent] = useState(false);
   const [website, setWebsite] = useState('');
 
   const [isLoading, setIsLoading] = useState(false);
@@ -39,6 +42,9 @@ function VolunteerRegistrationForm() {
     if (!areaOfInterest) {
       errors.areaOfInterest = 'Please select your area of service interest.';
     }
+    if (!privacyConsent) {
+      errors.privacyConsent = PRIVACY_CONSENT_ERROR_MESSAGE;
+    }
 
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
@@ -57,6 +63,7 @@ function VolunteerRegistrationForm() {
           phoneNumber: phoneNumber.trim(),
           areaOfInterest,
           motivationStatement: motivationStatement.trim(),
+          privacyConsent,
           website,
         }),
       });
@@ -94,6 +101,7 @@ function VolunteerRegistrationForm() {
     setPhoneNumber('');
     setAreaOfInterest(VOLUNTEER_AREAS_OF_INTEREST[0]);
     setMotivationStatement('');
+    setPrivacyConsent(false);
     setWebsite('');
     setFieldErrors({});
     setGeneralError(null);
@@ -336,12 +344,24 @@ function VolunteerRegistrationForm() {
         {/* Accessible Honeypot Trap (LBW-53) */}
         <HoneypotField value={website} onChange={setWebsite} id="volunteer-website" />
 
-        {/* Privacy Assurance (SEC-01) */}
-        <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-          🔒 <strong>Privacy Assurance:</strong> Your contact information is kept strictly
-          confidential and used solely by the Lions Club of Balangoda committee to communicate
-          service opportunities.
-        </p>
+        {/* Privacy Notice & Required Consent (LBW-64, SEC-01) */}
+        <PrivacyConsentField
+          idPrefix="volunteer"
+          context="volunteer"
+          checked={privacyConsent}
+          onChange={(checked) => {
+            setPrivacyConsent(checked);
+            if (checked && fieldErrors.privacyConsent) {
+              setFieldErrors((prev) => {
+                const next = { ...prev };
+                delete next.privacyConsent;
+                return next;
+              });
+            }
+          }}
+          disabled={isLoading}
+          error={fieldErrors.privacyConsent}
+        />
 
         {/* Submit Button */}
         <button

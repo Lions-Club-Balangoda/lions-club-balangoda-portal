@@ -169,6 +169,9 @@ export function initSchema(db: DatabaseSync) {
       area_of_interest TEXT NOT NULL,
       motivation_statement TEXT,
       status TEXT NOT NULL DEFAULT 'New',
+      privacy_consent INTEGER NOT NULL DEFAULT 0,
+      privacy_consent_at TEXT,
+      privacy_notice_version TEXT,
       submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
@@ -243,6 +246,24 @@ export function initSchema(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_impact_stats_order ON impact_statistics(is_active, display_order ASC);
     CREATE INDEX IF NOT EXISTS idx_impact_stats_verified_order ON impact_statistics(is_active, is_verified, display_order ASC);
   `);
+
+  // Safe idempotent migration for existing SQLite databases created prior to LBW-64
+  const volunteerColumns = db.prepare('PRAGMA table_info(volunteer_applications)').all() as Array<{
+    name: string;
+  }>;
+  const existingVolCols = new Set(volunteerColumns.map((col) => col.name));
+
+  if (!existingVolCols.has('privacy_consent')) {
+    db.exec(
+      'ALTER TABLE volunteer_applications ADD COLUMN privacy_consent INTEGER NOT NULL DEFAULT 0;'
+    );
+  }
+  if (!existingVolCols.has('privacy_consent_at')) {
+    db.exec('ALTER TABLE volunteer_applications ADD COLUMN privacy_consent_at TEXT;');
+  }
+  if (!existingVolCols.has('privacy_notice_version')) {
+    db.exec('ALTER TABLE volunteer_applications ADD COLUMN privacy_notice_version TEXT;');
+  }
 }
 
 /**

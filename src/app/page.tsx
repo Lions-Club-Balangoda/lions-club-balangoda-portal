@@ -30,22 +30,22 @@ async function VerifiedImpactMetricsLoader() {
 
 export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 w-full bg-white dark:bg-black text-zinc-900 dark:text-zinc-50">
-      {/* 1. Hero Section with Welcome, District, Motto & CTAs */}
+    <div className="flex flex-col flex-1 w-full bg-white text-slate-900 dark:bg-[#0B1120] dark:text-white transition-colors">
+      {/* 1. Full-Bleed Deep Maroon Hero */}
       <HeroSection />
 
-      {/* 2. Key Verified Community Impact Metrics (hidden cleanly if no verified records exist) */}
+      {/* 2. About / Mission & Vision Split (sabraleos.org rhythm) */}
+      <MissionVisionSection />
+
+      {/* 3. Verified Community Impact Milestones (hidden if empty) */}
       <Suspense fallback={null}>
         <VerifiedImpactMetricsLoader />
       </Suspense>
 
-      {/* 3. Four Core Humanitarian Service Pillars */}
+      {/* 4. Four Core Humanitarian Service Pillars */}
       <ServicePillarsSection />
 
-      {/* 4. Club Mission, Vision & Guiding Principles */}
-      <MissionVisionSection />
-
-      {/* 5. Balangoda Charter Heritage & Community Roots */}
+      {/* 5. Balangoda Charter Heritage & Deep Maroon Highlight Band */}
       <HistorySection />
     </div>
   );

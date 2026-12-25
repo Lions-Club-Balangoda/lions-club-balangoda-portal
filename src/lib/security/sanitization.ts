@@ -9,32 +9,129 @@
  */
 
 /**
- * Sanitizes rich text / HTML content.
- * Disarms script execution, malicious tags, event handlers, and dangerous URL protocols
- * while strictly preserving safe formatting tags (p, h1-h6, strong, em, ul, ol, li, blockquote, br).
+ * Allow-list of safe HTML tags permitted in rich-text CMS descriptions and news bodies (LBW-82, SEC-03).
+ */
+export const ALLOWED_RICH_TEXT_TAGS = new Set([
+  'p',
+  'br',
+  'h2',
+  'h3',
+  'h4',
+  'strong',
+  'b',
+  'em',
+  'i',
+  'u',
+  'ul',
+  'ol',
+  'li',
+  'blockquote',
+  'a',
+  'img',
+]);
+
+const VOID_TAGS = new Set(['br', 'img']);
+
+/**
+ * Validates that a URL uses a safe protocol for href/src attributes.
+ * Permits only http:, https:, mailto: (for links), or safe relative paths starting with "/".
+ */
+function isSafeUrl(rawUrl: string, allowMailto: boolean): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return false;
+  // Strip control characters and whitespace used to bypass scheme checks
+  const normalized = trimmed.replace(/[\u0000-\u0020]+/g, '').toLowerCase();
+
+  if (normalized.startsWith('//')) return false; // Disallow protocol-relative redirects
+  if (trimmed.startsWith('/')) return true;
+  if (normalized.startsWith('http://') || normalized.startsWith('https://')) return true;
+  if (allowMailto && normalized.startsWith('mailto:')) return true;
+  return false;
+}
+
+function escapeAttrValue(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function extractAttributes(rawAttrs: string): Record<string, string> {
+  const attrs: Record<string, string> = {};
+  const attrRegex =
+    /([a-zA-Z_:][a-zA-Z0-9_.:-]*)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  let match: RegExpExecArray | null;
+  while ((match = attrRegex.exec(rawAttrs)) !== null) {
+    const key = match[1].toLowerCase();
+    // Strictly drop all event handlers and style attributes
+    if (key.startsWith('on') || key === 'style' || key === 'srcdoc') continue;
+    const val = match[2] ?? match[3] ?? match[4] ?? '';
+    attrs[key] = val;
+  }
+  return attrs;
+}
+
+/**
+ * Sanitizes rich text / HTML content using a strict allow-list (LBW-82, SEC-03).
+ * Strips dangerous tags + their contents, removes any tag not in ALLOWED_RICH_TEXT_TAGS,
+ * removes all event handlers/styles, and validates href/src protocols.
  */
 export function sanitizeHtml(rawHtml: string): string {
   if (!rawHtml || typeof rawHtml !== 'string') return '';
 
   let sanitized = rawHtml;
 
-  // 1. Remove script tags and their content
-  sanitized = sanitized.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
+  // 1. Remove dangerous blocks together with their inner contents
+  const blockedContentTags =
+    'script|style|iframe|object|embed|applet|svg|math|noscript|template|textarea|title';
+  const blockRegex = new RegExp(`<(${blockedContentTags})\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>`, 'gi');
+  sanitized = sanitized.replace(blockRegex, '');
+  // Also strip self-closing or unclosed instances of blocked tags
+  const strayBlockRegex = new RegExp(`<\\/?(${blockedContentTags})\\b[^>]*>`, 'gi');
+  sanitized = sanitized.replace(strayBlockRegex, '');
 
-  // 2. Remove dangerous executable or framing tags
+  // 2. Remove HTML comments
+  sanitized = sanitized.replace(/<!--[\s\S]*?-->/g, '');
+
+  // 3. Enforce strict allow-list on all remaining HTML tags and attributes
   sanitized = sanitized.replace(
-    /<\/?(iframe|object|embed|applet|form|input|button|meta|link|base)\b[^>]*>/gi,
-    ''
-  );
+    /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g,
+    (_full, slash, tag, rawAttrs) => {
+      const lowerTag = String(tag).toLowerCase();
+      if (!ALLOWED_RICH_TEXT_TAGS.has(lowerTag)) {
+        return '';
+      }
 
-  // 3. Remove inline event handlers (e.g., onclick, onerror, onload, onmouseover)
-  sanitized = sanitized.replace(/\s*on\w+\s*=\s*(['"]).*?\1/gi, '');
-  sanitized = sanitized.replace(/\s*on\w+\s*=\s*[^>\s]+/gi, '');
+      if (slash) {
+        return VOID_TAGS.has(lowerTag) ? '' : `</${lowerTag}>`;
+      }
 
-  // 4. Disarm javascript:, vbscript:, and data: schemes in href, src, or action attributes
-  sanitized = sanitized.replace(
-    /(href|src|action)\s*=\s*(['"])\s*(javascript|vbscript|data):.*?\2/gi,
-    '$1="#"'
+      if (lowerTag === 'br') {
+        return '<br />';
+      }
+
+      if (lowerTag === 'a') {
+        const attrs = extractAttributes(String(rawAttrs || ''));
+        const href =
+          attrs.href && isSafeUrl(attrs.href, true) ? escapeAttrValue(attrs.href.trim()) : '#';
+        const targetPart = attrs.target === '_blank' ? ' target="_blank"' : '';
+        return `<a href="${href}"${targetPart} rel="noopener noreferrer">`;
+      }
+
+      if (lowerTag === 'img') {
+        const attrs = extractAttributes(String(rawAttrs || ''));
+        if (!attrs.src || !isSafeUrl(attrs.src, false)) {
+          return '';
+        }
+        const src = escapeAttrValue(attrs.src.trim());
+        const alt = escapeAttrValue((attrs.alt || '').trim());
+        return `<img src="${src}" alt="${alt}" loading="lazy" />`;
+      }
+
+      // All other allowed tags carry zero attributes
+      return `<${lowerTag}>`;
+    }
   );
 
   return sanitized.trim();

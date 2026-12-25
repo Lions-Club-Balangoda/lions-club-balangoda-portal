@@ -13,6 +13,12 @@ import {
 import { ProjectImpactMetrics } from '../../../components/projects/ProjectImpactMetrics';
 import { ProjectGallery } from '../../../components/projects/ProjectGallery';
 import type { ServicePillar } from '../../../types/project.ts';
+import {
+  buildCanonicalUrl,
+  normalizeMetaDescription,
+  resolveOgImageUrl,
+  SITE_NAME,
+} from '../../../lib/seo.ts';
 
 interface ProjectDetailPageProps {
   params: Promise<{
@@ -75,14 +81,37 @@ export async function generateMetadata({ params }: ProjectDetailPageProps): Prom
 
   if (!project || project.status !== 'PUBLISHED') {
     return {
-      title: 'Project Not Found | Lions Club of Balangoda',
+      title: `Project Not Found | ${SITE_NAME}`,
       description: 'The requested community project could not be found.',
+      robots: { index: false, follow: false },
     };
   }
 
+  const description = normalizeMetaDescription(project.summary || project.description);
+  const canonicalUrl = buildCanonicalUrl(`/projects/${encodeURIComponent(project.slug)}`);
+  const ogImage = resolveOgImageUrl(project.coverImageUrl);
+
   return {
-    title: `${project.title} | Lions Club of Balangoda`,
-    description: project.summary,
+    title: `${project.title} | ${SITE_NAME}`,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      type: 'article',
+      siteName: SITE_NAME,
+      title: `${project.title} | ${SITE_NAME}`,
+      description,
+      url: canonicalUrl,
+      publishedTime: project.publishedAt || undefined,
+      images: ogImage ? [{ url: ogImage, alt: project.title }] : undefined,
+    },
+    twitter: {
+      card: ogImage ? 'summary_large_image' : 'summary',
+      title: `${project.title} | ${SITE_NAME}`,
+      description,
+      images: ogImage ? [ogImage] : undefined,
+    },
   };
 }
 
