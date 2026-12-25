@@ -156,6 +156,9 @@ function initSchema(db: DatabaseSync) {
       area_of_interest TEXT NOT NULL,
       motivation_statement TEXT,
       status TEXT NOT NULL DEFAULT 'New',
+      privacy_consent INTEGER NOT NULL DEFAULT 0,
+      privacy_consent_at TEXT,
+      privacy_notice_version TEXT,
       submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
@@ -164,6 +167,24 @@ function initSchema(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_volunteers_submitted ON volunteer_applications(submitted_at DESC);
     CREATE INDEX IF NOT EXISTS idx_volunteers_status ON volunteer_applications(status);
   `);
+
+  // Safe idempotent migration for existing SQLite databases created prior to LBW-64
+  const volunteerColumns = db
+    .prepare('PRAGMA table_info(volunteer_applications)')
+    .all() as Array<{ name: string }>;
+  const existingVolCols = new Set(volunteerColumns.map((col) => col.name));
+
+  if (!existingVolCols.has('privacy_consent')) {
+    db.exec(
+      'ALTER TABLE volunteer_applications ADD COLUMN privacy_consent INTEGER NOT NULL DEFAULT 0;'
+    );
+  }
+  if (!existingVolCols.has('privacy_consent_at')) {
+    db.exec('ALTER TABLE volunteer_applications ADD COLUMN privacy_consent_at TEXT;');
+  }
+  if (!existingVolCols.has('privacy_notice_version')) {
+    db.exec('ALTER TABLE volunteer_applications ADD COLUMN privacy_notice_version TEXT;');
+  }
 }
 
 /**
@@ -477,6 +498,7 @@ export function getDatabase(): DatabaseSync {
 
   const dbPath = path.join(dataDir, 'portal.sqlite');
   instance = new DatabaseSync(dbPath);
+  instance.exec('PRAGMA busy_timeout = 5000;');
 
   initSchema(instance);
   seedDevelopmentTestData(instance);

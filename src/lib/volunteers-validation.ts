@@ -7,6 +7,7 @@
  */
 
 import type { VolunteerValidationResult } from '../types/volunteer.ts';
+import { validatePrivacyConsent } from './privacy.ts';
 
 // RFC 5322 compliant email regex
 const RFC_5322_EMAIL_REGEX =
@@ -44,6 +45,7 @@ export function validateVolunteerInput(raw: unknown): VolunteerValidationResult 
         phoneNumber: '',
         areaOfInterest: '',
         motivationStatement: '',
+        privacyConsent: false,
       },
     };
   }
@@ -100,6 +102,12 @@ export function validateVolunteerInput(raw: unknown): VolunteerValidationResult 
     errors.motivationStatement = 'Message statement cannot exceed 2,000 characters.';
   }
 
+  // 6. Privacy Notice Consent Validation (LBW-64, SEC-01)
+  const consentValidation = validatePrivacyConsent(input.privacyConsent);
+  if (!consentValidation.valid && consentValidation.error) {
+    errors.privacyConsent = consentValidation.error;
+  }
+
   return {
     isValid: Object.keys(errors).length === 0,
     errors,
@@ -109,6 +117,7 @@ export function validateVolunteerInput(raw: unknown): VolunteerValidationResult 
       phoneNumber,
       areaOfInterest,
       motivationStatement,
+      privacyConsent: input.privacyConsent === true,
     },
   };
 }
