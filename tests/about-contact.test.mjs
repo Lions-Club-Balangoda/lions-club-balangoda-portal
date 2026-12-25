@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { createTestDatabase } from '../src/lib/db.ts';
+import { getVerifiedImpactStatistics } from '../src/lib/impact-statistics-repository.ts';
+
 import {
   buildGoogleMapsSearchUrl,
   buildMailtoHref,
@@ -18,27 +21,100 @@ const ROOT = process.cwd();
 
 describe('Verified About & Contact Pages (LBW-33) Test Suite', () => {
   it('TC-AC-001: Verified About & Contact payloads pass integrity validation with zero placeholders', () => {
-    const about = getVerifiedAboutData();
-    const contact = getVerifiedContactData();
+    const testDb = createTestDatabase();
+    try {
+      const insertStat = testDb.prepare(`
+        INSERT INTO impact_statistics (
+          stat_id, metric_key, label, metric_value, prefix, suffix,
+          icon_name, display_order, is_active, is_verified,
+          source_reference, reporting_period
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, 'FY 2025/2026')
+      `);
+      insertStat.run(
+        'stat-1',
+        'BENEFICIARIES_SERVED',
+        'Lives Impacted',
+        15000,
+        '>',
+        '+',
+        'Users',
+        1,
+        'Club Ledger #1'
+      );
+      insertStat.run(
+        'stat-2',
+        'VISION_SCREENINGS',
+        'Free Vision Screenings',
+        3500,
+        null,
+        '+',
+        'Eye',
+        2,
+        'Club Ledger #2'
+      );
+      insertStat.run(
+        'stat-3',
+        'TREES_PLANTED',
+        'Native Trees Planted',
+        2000,
+        null,
+        '+',
+        'TreePine',
+        3,
+        'Club Ledger #3'
+      );
+      insertStat.run(
+        'stat-4',
+        'PROJECTS_COMPLETED',
+        'Community Projects',
+        120,
+        null,
+        '+',
+        'HeartHandshake',
+        4,
+        'Club Ledger #4'
+      );
+      const impactMetrics = getVerifiedImpactStatistics(testDb).map((stat) => ({
+        key: stat.key,
+        label: stat.label,
+        value: stat.value,
+        formattedValue: stat.formattedValue,
+        description: stat.provenance.sourceReference,
+        iconName: stat.iconName,
+      }));
 
-    const validation = validateVerifiedAboutContactData(about, contact);
-    assert.strictEqual(
-      validation.valid,
-      true,
-      `Expected valid About & Contact data, found issues: ${validation.issues.join('; ')}`
-    );
-    assert.strictEqual(about.pillars.length, 4, 'Must include all 4 humanitarian service pillars');
-    assert.strictEqual(about.impactMetrics.length, 4, 'Must include all 4 verified impact metrics');
-    assert.strictEqual(
-      contact.secretariat.email,
-      'lionsbalangoda@gmail.com',
-      'Secretariat email must match club-verified address'
-    );
-    assert.strictEqual(
-      contact.donationGuidance.isDirectGatewayEnabled,
-      false,
-      'MVP scope defers direct online payment gateway'
-    );
+      const about = getVerifiedAboutData(impactMetrics);
+      const contact = getVerifiedContactData();
+
+      const validation = validateVerifiedAboutContactData(about, contact);
+      assert.strictEqual(
+        validation.valid,
+        true,
+        `Expected valid About & Contact data, found issues: ${validation.issues.join('; ')}`
+      );
+      assert.strictEqual(
+        about.pillars.length,
+        4,
+        'Must include all 4 humanitarian service pillars'
+      );
+      assert.strictEqual(
+        about.impactMetrics.length,
+        4,
+        'Must include all 4 verified impact metrics'
+      );
+      assert.strictEqual(
+        contact.secretariat.email,
+        'lionsbalangoda@gmail.com',
+        'Secretariat email must match club-verified address'
+      );
+      assert.strictEqual(
+        contact.donationGuidance.isDirectGatewayEnabled,
+        false,
+        'MVP scope defers direct online payment gateway'
+      );
+    } finally {
+      testDb.close();
+    }
   });
 
   it('TC-AC-002: isPlaceholderText accurately detects template placeholders and accepts verified copy', () => {

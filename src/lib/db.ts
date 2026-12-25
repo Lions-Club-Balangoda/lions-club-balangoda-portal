@@ -7,7 +7,7 @@ let instance: DatabaseSync | null = null;
 /**
  * Initializes the database tables matching 001_initial_schema.sql
  */
-function initSchema(db: DatabaseSync) {
+export function initSchema(db: DatabaseSync) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       user_id TEXT PRIMARY KEY,
@@ -202,6 +202,46 @@ function initSchema(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_inquiries_status_date ON general_inquiries(status, submitted_at DESC);
     CREATE INDEX IF NOT EXISTS idx_inquiries_type_status ON general_inquiries(inquiry_type, status);
     CREATE INDEX IF NOT EXISTS idx_inquiries_email ON general_inquiries(sender_email);
+
+    CREATE TABLE IF NOT EXISTS impact_statistics (
+      stat_id TEXT PRIMARY KEY,
+      metric_key TEXT NOT NULL UNIQUE,
+      label TEXT NOT NULL,
+      metric_value INTEGER NOT NULL DEFAULT 0 CHECK (
+        typeof(metric_value) = 'integer' AND metric_value >= 0
+      ),
+      prefix TEXT,
+      suffix TEXT,
+      icon_name TEXT,
+      display_order INTEGER NOT NULL DEFAULT 0,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      is_verified INTEGER NOT NULL DEFAULT 0,
+      source_reference TEXT,
+      reporting_period TEXT,
+      updated_by TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (updated_by) REFERENCES users(user_id) ON DELETE SET NULL
+    );
+  `);
+
+  // Non-destructive additive column check for existing SQLite databases created prior to provenance fields
+  const impactCols = db.prepare('PRAGMA table_info(impact_statistics)').all() as { name: string }[];
+  const existingImpactColNames = new Set(impactCols.map((c) => c.name));
+
+  if (!existingImpactColNames.has('is_verified')) {
+    db.exec('ALTER TABLE impact_statistics ADD COLUMN is_verified INTEGER NOT NULL DEFAULT 0;');
+  }
+  if (!existingImpactColNames.has('source_reference')) {
+    db.exec('ALTER TABLE impact_statistics ADD COLUMN source_reference TEXT;');
+  }
+  if (!existingImpactColNames.has('reporting_period')) {
+    db.exec('ALTER TABLE impact_statistics ADD COLUMN reporting_period TEXT;');
+  }
+
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_impact_stats_order ON impact_statistics(is_active, display_order ASC);
+    CREATE INDEX IF NOT EXISTS idx_impact_stats_verified_order ON impact_statistics(is_active, is_verified, display_order ASC);
   `);
 }
 
@@ -516,6 +556,7 @@ export function getDatabase(): DatabaseSync {
 
   const dbPath = path.join(dataDir, 'portal.sqlite');
   instance = new DatabaseSync(dbPath);
+  instance.exec('PRAGMA busy_timeout = 5000;');
 
   initSchema(instance);
   seedDevelopmentTestData(instance);
