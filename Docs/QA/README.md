@@ -23,6 +23,8 @@ This directory contains the complete Quality Assurance strategy, test case templ
 | [projects-list-test-cases.md](projects-list-test-cases.md) | **Initial Test Cases (Projects List Slice):** 12 formal test specifications with execution verification for the Community Projects search and filtering vertical slice (`FR-02`). |
 | [projects-search-test-cases.md](projects-search-test-cases.md) | **Keyword Search Test Cases (Sprint 2):** 17 formal test specifications with execution verification covering AC1–AC6 for the published projects search slice. |
 | [password-and-secrets-specification.md](password-and-secrets-specification.md) | **Password Hashing & Secrets Management (SEC-04):** 27 formal test specifications verifying salted bcrypt hashing (work factor >= 10), server-side password policy, secret scanning, and `.env.example` governance. |
+| [csrf-and-security-specification.md](csrf-and-security-specification.md) | **CSRF & Security Specification (SEC-01 / SEC-03 / SEC-05):** Security headers, origin checks, and middleware protections. |
+| [lbw-66-cross-browser-test-report.md](lbw-66-cross-browser-test-report.md) | **Cross-Browser & Responsive QA Report (LBW-66):** Playwright responsive verification across `360px`, `768px`, `1280px`, and `1920px`. |
 
 ---
 
@@ -36,5 +38,12 @@ npm test
 
 # Run the projects-list vertical slice test directly
 node --experimental-strip-types --test tests/projects-list.test.mjs
+
+# Run Playwright responsive browser tests (uses local Google Chrome channel)
+npm run test:e2e
 ```
+
+### Browser Compatibility Coverage (`LBW-66`)
+- **Verified:** Local Google Chrome (`42/42` Playwright tests passing across `360px`, `768px`, `1280px`, and `1920px`).
+- **Pending:** Playwright Chromium/Firefox/WebKit binaries, actual Safari, actual Microsoft Edge, and physical mobile/tablet devices (see [lbw-66-cross-browser-test-report.md](lbw-66-cross-browser-test-report.md)).
 

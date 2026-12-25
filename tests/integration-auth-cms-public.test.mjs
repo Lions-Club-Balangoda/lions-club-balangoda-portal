@@ -1,5 +1,17 @@
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+
+const ORIGINAL_NEXTAUTH_SECRET = process.env.NEXTAUTH_SECRET;
+before(() => {
+  process.env.NEXTAUTH_SECRET = 'test-only-integration-signing-secret-at-least-32-chars!';
+});
+after(() => {
+  if (ORIGINAL_NEXTAUTH_SECRET === undefined) {
+    delete process.env.NEXTAUTH_SECRET;
+  } else {
+    process.env.NEXTAUTH_SECRET = ORIGINAL_NEXTAUTH_SECRET;
+  }
+});
 import { createTestDatabase } from '../src/lib/db.ts';
 import { hashPassword } from '../src/lib/auth/password.ts';
 import {
@@ -202,11 +214,14 @@ describe('Integration Test Suite: Auth, CMS CRUD, Role Enforcement & Public APIs
       );
     });
 
-    it('rejects deactivated user account (is_active = 0) with 401', async () => {
+    it('rejects deactivated user account (is_active = 0) with 401 and generic error', async () => {
       const res = await authenticateUser(inactiveUser.email, 'InactivePass2026!', testDb);
       assert.strictEqual(res.success, false);
       assert.strictEqual(res.statusCode, 401);
-      assert.match(res.error, /deactivated/i);
+      assert.strictEqual(
+        res.error,
+        'Invalid email or password. Please verify your credentials and try again.'
+      );
     });
 
     it('rejects missing credentials with 400 Bad Request', async () => {

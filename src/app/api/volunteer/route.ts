@@ -15,10 +15,28 @@
 import { NextResponse } from 'next/server.js';
 import { validateVolunteerInput } from '../../../lib/volunteers-validation.ts';
 import { saveVolunteerApplication } from '../../../lib/volunteers-repository.ts';
+import { evaluateFormAbuseProtection } from '../../../lib/security/form-abuse-protection.ts';
 
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => null);
+
+    // 0. Spam & Abuse Protection (LBW-53: Honeypot & Per-IP Rate Limit)
+    const abuseCheck = evaluateFormAbuseProtection(request, body, {
+      endpoint: '/api/volunteer',
+      neutralSuccessResponse: {
+        status: 201,
+        body: {
+          success: true,
+          message:
+            'Thank you for volunteering with Lions Club of Balangoda! Your registration has been received successfully. Our team will review your application and reach out to you shortly.',
+          applicationId: `vol_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+        },
+      },
+    });
+    if (abuseCheck.blocked) {
+      return abuseCheck.response;
+    }
 
     // 1. Validate & Sanitize Input (AC2, AC3)
     const validation = validateVolunteerInput(body);

@@ -3,6 +3,7 @@
 import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { VOLUNTEER_AREAS_OF_INTEREST } from '../../types/volunteer.ts';
+import { HoneypotField } from '../../components/forms/HoneypotField';
 
 function VolunteerRegistrationForm() {
   const [fullName, setFullName] = useState('');
@@ -10,6 +11,7 @@ function VolunteerRegistrationForm() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [areaOfInterest, setAreaOfInterest] = useState<string>(VOLUNTEER_AREAS_OF_INTEREST[0]);
   const [motivationStatement, setMotivationStatement] = useState('');
+  const [website, setWebsite] = useState('');
 
   const [isLoading, setIsLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -55,6 +57,7 @@ function VolunteerRegistrationForm() {
           phoneNumber: phoneNumber.trim(),
           areaOfInterest,
           motivationStatement: motivationStatement.trim(),
+          website,
         }),
       });
 
@@ -91,6 +94,7 @@ function VolunteerRegistrationForm() {
     setPhoneNumber('');
     setAreaOfInterest(VOLUNTEER_AREAS_OF_INTEREST[0]);
     setMotivationStatement('');
+    setWebsite('');
     setFieldErrors({});
     setGeneralError(null);
     setIsSuccess(false);
@@ -156,9 +160,9 @@ function VolunteerRegistrationForm() {
         <span className="inline-block rounded-full bg-blue-50 px-3.5 py-1 text-xs font-bold text-blue-900 dark:bg-blue-950 dark:text-amber-300 mb-2">
           Public Volunteer Intake • Balangoda
         </span>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white tracking-tight">
           Volunteer Registration Form
-        </h2>
+        </h1>
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
           Fill in your details below to join our humanitarian initiatives. Our club officers will
           reach out to you with upcoming service camps and activities.
@@ -328,6 +332,9 @@ function VolunteerRegistrationForm() {
             className="w-full rounded-xl border border-zinc-300 px-4 py-3 text-sm text-zinc-900 placeholder-zinc-400 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20 dark:bg-zinc-800 dark:border-zinc-700 dark:text-white disabled:opacity-50 transition"
           />
         </div>
+
+        {/* Accessible Honeypot Trap (LBW-53) */}
+        <HoneypotField value={website} onChange={setWebsite} id="volunteer-website" />
 
         {/* Privacy Assurance (SEC-01) */}
         <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
