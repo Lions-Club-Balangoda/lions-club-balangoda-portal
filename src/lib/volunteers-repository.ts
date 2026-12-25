@@ -11,12 +11,33 @@
  * Security Standard: SEC-01 (Data Privacy), SEC-02 (Parameterised Queries)
  */
 
+import type { DatabaseSync } from 'node:sqlite';
 import { getDatabase } from './db.ts';
+import {
+  CsvExportLimitExceededError,
+  MAX_CSV_EXPORT_ROWS,
+  parseIsoDateBoundary,
+} from './csv-export.ts';
 import type {
   VolunteerRegistrationInput,
   VolunteerApplicationRecord,
   VolunteerStatus,
 } from '../types/volunteer.ts';
+
+let customVolunteersDb: DatabaseSync | null = null;
+
+export function setVolunteersDatabase(db: DatabaseSync | null): void {
+  if (db !== null && process.env.NODE_ENV === 'production') {
+    throw new Error('Overriding the volunteers database is prohibited in production.');
+  }
+  customVolunteersDb = db;
+}
+
+function getVolunteersDb(override?: DatabaseSync): DatabaseSync {
+  if (override) return override;
+  if (process.env.NODE_ENV !== 'production' && customVolunteersDb) return customVolunteersDb;
+  return getDatabase();
+}
 
 // 5-minute rapid submission window (AC4)
 export const RAPID_SUBMISSION_WINDOW_SECONDS = 300;
@@ -160,6 +181,145 @@ export function getVolunteerApplications(limit = 50, offset = 0): VolunteerAppli
   `
     )
     .all(limit, offset) as VolunteerApplicationRecord[];
+
+  return rows;
+}
+
+export const VALID_VOLUNTEER_STATUSES = [
+  'NEW',
+  'REVIEWED',
+  'CONTACTED',
+  'ARCHIVED',
+  'PENDING',
+  'APPROVED',
+  'REJECTED',
+] as const;
+
+export interface VolunteerExportFilters {
+  status?: string;
+  areaOfInterest?: string;
+  q?: string;
+  from?: string;
+  to?: string;
+}
+
+/**
+ * Validates and parses volunteer filter query parameters (reusable for LBW-62).
+ */
+export function parseVolunteerFilterParams(searchParams: URLSearchParams): {
+  filters: VolunteerExportFilters;
+  errors: Record<string, string>;
+} {
+  const filters: VolunteerExportFilters = {};
+  const errors: Record<string, string> = {};
+
+  const rawStatus = searchParams.get('status')?.trim().toUpperCase();
+  if (rawStatus && rawStatus !== 'ALL') {
+    if ((VALID_VOLUNTEER_STATUSES as readonly string[]).includes(rawStatus)) {
+      filters.status = rawStatus;
+    } else {
+      errors.status = `Invalid status filter. Allowed: ${VALID_VOLUNTEER_STATUSES.join(', ')}.`;
+    }
+  }
+
+  const rawArea = (searchParams.get('areaOfInterest') ?? searchParams.get('category'))?.trim();
+  if (rawArea && rawArea.toUpperCase() !== 'ALL') {
+    if (rawArea.length > 120) {
+      errors.areaOfInterest = 'Area of interest filter cannot exceed 120 characters.';
+    } else {
+      filters.areaOfInterest = rawArea;
+    }
+  }
+
+  const rawQuery = (searchParams.get('q') ?? searchParams.get('query'))?.trim();
+  if (rawQuery) {
+    if (rawQuery.length > 150) {
+      errors.q = 'Search query cannot exceed 150 characters.';
+    } else {
+      filters.q = rawQuery;
+    }
+  }
+
+  const fromRes = parseIsoDateBoundary(searchParams.get('from'), 'from');
+  if (fromRes.error) errors.from = fromRes.error;
+  else if (fromRes.value) filters.from = fromRes.value;
+
+  const toRes = parseIsoDateBoundary(searchParams.get('to'), 'to');
+  if (toRes.error) errors.to = toRes.error;
+  else if (toRes.value) filters.to = toRes.value;
+
+  if (filters.from && filters.to && filters.from > filters.to) {
+    errors.dateRange = '"from" date must be earlier than or equal to "to" date.';
+  }
+
+  return { filters, errors };
+}
+
+/**
+ * Retrieves all volunteer applications matching the given filters (up to MAX_CSV_EXPORT_ROWS).
+ * Uses strictly parameterized SQL queries.
+ */
+export function getFilteredVolunteerApplications(
+  filters: VolunteerExportFilters = {},
+  customDb?: DatabaseSync
+): VolunteerApplicationRecord[] {
+  const db = getVolunteersDb(customDb);
+  const conditions: string[] = [];
+  const params: (string | number)[] = [];
+
+  if (filters.status) {
+    conditions.push('UPPER(status) = ?');
+    params.push(filters.status.toUpperCase());
+  }
+
+  if (filters.areaOfInterest) {
+    conditions.push('LOWER(area_of_interest) = ?');
+    params.push(filters.areaOfInterest.toLowerCase());
+  }
+
+  if (filters.q && filters.q.trim()) {
+    const likePattern = `%${filters.q.trim()}%`;
+    conditions.push(
+      "(full_name LIKE ? OR email LIKE ? OR phone_number LIKE ? OR area_of_interest LIKE ? OR COALESCE(motivation_statement, '') LIKE ?)"
+    );
+    params.push(likePattern, likePattern, likePattern, likePattern, likePattern);
+  }
+
+  if (filters.from) {
+    conditions.push('submitted_at >= ?');
+    params.push(filters.from);
+  }
+
+  if (filters.to) {
+    conditions.push('submitted_at <= ?');
+    params.push(filters.to);
+  }
+
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const sql = `
+    SELECT
+      application_id AS applicationId,
+      full_name AS fullName,
+      email,
+      phone_number AS phoneNumber,
+      area_of_interest AS areaOfInterest,
+      motivation_statement AS motivationStatement,
+      status,
+      submitted_at AS submittedAt,
+      updated_at AS updatedAt
+    FROM volunteer_applications
+    ${whereClause}
+    ORDER BY submitted_at DESC
+    LIMIT ?
+  `;
+
+  const rows = db
+    .prepare(sql)
+    .all(...params, MAX_CSV_EXPORT_ROWS + 1) as unknown as VolunteerApplicationRecord[];
+
+  if (rows.length > MAX_CSV_EXPORT_ROWS) {
+    throw new CsvExportLimitExceededError(MAX_CSV_EXPORT_ROWS);
+  }
 
   return rows;
 }

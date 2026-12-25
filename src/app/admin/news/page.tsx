@@ -31,7 +31,9 @@ export default function AdminNewsListPage() {
 
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTab, setSelectedTab] = useState<'ALL' | 'NEWS' | 'ANNOUNCEMENT' | 'PRESS_RELEASE' | 'DRAFT' | 'PUBLISHED'>('ALL');
+  const [selectedTab, setSelectedTab] = useState<
+    'ALL' | 'NEWS' | 'ANNOUNCEMENT' | 'PRESS_RELEASE' | 'DRAFT' | 'PUBLISHED'
+  >('ALL');
 
   // Modals state
   const [deleteTarget, setDeleteTarget] = useState<NewsItem | null>(null);
@@ -43,7 +45,10 @@ export default function AdminNewsListPage() {
   const [unpublishError, setUnpublishError] = useState<string | null>(null);
 
   // Toast feedback
-  const [toastMessage, setToastMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [toastMessage, setToastMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   const showToast = (text: string, type: 'success' | 'error' = 'success') => {
     setToastMessage({ text, type });
@@ -111,11 +116,12 @@ export default function AdminNewsListPage() {
   // Sign out handler
   const handleSignOut = async () => {
     try {
-      await fetch('/api/admin/auth/logout', { method: 'POST' });
+      const res = await fetch('/api/admin/auth/logout', { method: 'POST' });
+      if (!res.ok) return;
+      router.push('/');
     } catch {
-      // ignore
+      // Do not redirect on failed server-side logout
     }
-    router.push('/admin/login');
   };
 
   // Toggle Pinned status
@@ -133,9 +139,7 @@ export default function AdminNewsListPage() {
           prev.map((n) => (n.id === item.id ? { ...n, isPinned: newPinned } : n))
         );
         showToast(
-          newPinned
-            ? `Pinned "${item.title}" to the top of homepage.`
-            : `Unpinned "${item.title}".`
+          newPinned ? `Pinned "${item.title}" to the top of homepage.` : `Unpinned "${item.title}".`
         );
       } else {
         showToast(data.error || 'Failed to update pin status', 'error');
@@ -243,10 +247,15 @@ export default function AdminNewsListPage() {
 
   if (isLoadingAuth) {
     return (
-      <div data-testid="admin-auth-loading" className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
+      <div
+        data-testid="admin-auth-loading"
+        className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950"
+      >
         <div className="flex flex-col items-center gap-3">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
-          <p className="text-sm font-semibold text-zinc-600 dark:text-zinc-400">Verifying officer session...</p>
+          <p className="text-sm font-semibold text-zinc-600 dark:text-zinc-400">
+            Verifying officer session...
+          </p>
         </div>
       </div>
     );
@@ -281,7 +290,8 @@ export default function AdminNewsListPage() {
                 Club News & Announcements
               </h2>
               <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
-                Manage club news, press releases, and priority announcements shown on the public portal.
+                Manage club news, press releases, and priority announcements shown on the public
+                portal.
               </p>
             </div>
 
@@ -380,7 +390,9 @@ export default function AdminNewsListPage() {
               </div>
             ) : newsError ? (
               <div className="p-8 text-center">
-                <p className="text-red-600 dark:text-red-400 text-sm font-semibold mb-3">{newsError}</p>
+                <p className="text-red-600 dark:text-red-400 text-sm font-semibold mb-3">
+                  {newsError}
+                </p>
                 <button
                   type="button"
                   onClick={() => router.refresh()}
@@ -394,7 +406,9 @@ export default function AdminNewsListPage() {
                 <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/50 flex items-center justify-center text-amber-600 dark:text-amber-400 mb-3 text-xl">
                   📰
                 </div>
-                <h3 className="text-base font-bold text-zinc-900 dark:text-white">No news records found</h3>
+                <h3 className="text-base font-bold text-zinc-900 dark:text-white">
+                  No news records found
+                </h3>
                 <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-sm mx-auto mt-1 mb-5">
                   {searchQuery || selectedTab !== 'ALL'
                     ? 'No news articles match your current search and filter settings.'
@@ -462,8 +476,8 @@ export default function AdminNewsListPage() {
                             {item.newsType === 'PRESS_RELEASE'
                               ? 'Press Release'
                               : item.newsType === 'ANNOUNCEMENT'
-                              ? 'Announcement'
-                              : 'News'}
+                                ? 'Announcement'
+                                : 'News'}
                           </span>
                         </td>
 
@@ -503,7 +517,9 @@ export default function AdminNewsListPage() {
 
                         {/* Published Date */}
                         <td className="py-4 px-4 whitespace-nowrap text-xs text-zinc-500 dark:text-zinc-400">
-                          {item.publishedAt ? new Date(item.publishedAt).toLocaleDateString() : 'Unpublished'}
+                          {item.publishedAt
+                            ? new Date(item.publishedAt).toLocaleDateString()
+                            : 'Unpublished'}
                         </td>
 
                         {/* Row Actions */}
