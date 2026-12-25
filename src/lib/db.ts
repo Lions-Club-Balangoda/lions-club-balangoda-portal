@@ -556,6 +556,7 @@ export function getDatabase(): DatabaseSync {
 
   const dbPath = path.join(dataDir, 'portal.sqlite');
   instance = new DatabaseSync(dbPath);
+  instance.exec('PRAGMA busy_timeout = 5000;');
 
   initSchema(instance);
   seedDevelopmentTestData(instance);
