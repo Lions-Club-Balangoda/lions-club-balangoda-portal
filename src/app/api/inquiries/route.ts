@@ -7,12 +7,12 @@
  */
 
 import { NextResponse } from 'next/server.js';
-import { validateInquiryInput } from '../../../lib/inquiries-validation.ts';
+import {
+  MAX_INQUIRY_REQUEST_BYTES,
+  validateInquiryInput,
+} from '../../../lib/inquiries-validation.ts';
 import { saveGeneralInquiry } from '../../../lib/inquiries-repository.ts';
 import { createSafeErrorResponse } from '../../../lib/security/safe-error.ts';
-
-// 32 KB ceiling allows a 5,000-char UTF-8 message + optional metadata while preventing oversized payloads
-export const MAX_INQUIRY_REQUEST_BYTES = 32 * 1024;
 
 const PRIVATE_NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, max-age=0',

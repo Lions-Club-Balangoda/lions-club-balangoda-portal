@@ -18,6 +18,9 @@
 
 import { INQUIRY_TYPES, type InquiryType, type InquiryValidationResult } from '../types/inquiry.ts';
 
+// 32 KB ceiling allows a 5,000-char UTF-8 message + optional metadata while preventing oversized payloads
+export const MAX_INQUIRY_REQUEST_BYTES = 32 * 1024;
+
 export const MIN_SENDER_NAME_LENGTH = 2;
 export const MAX_SENDER_NAME_LENGTH = 150;
 export const MAX_SENDER_EMAIL_LENGTH = 255;

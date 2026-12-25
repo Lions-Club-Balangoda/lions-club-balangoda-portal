@@ -20,6 +20,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { Worker } from 'node:worker_threads';
 import { DatabaseSync } from 'node:sqlite';
+import { getRevocationStore, setSharedRevocationStore } from '../src/lib/auth/revocation.ts';
 
 import {
   INQUIRY_TYPES,
@@ -48,10 +49,10 @@ import {
   getGeneralInquirySummaries,
   isRapidDuplicateInquiry,
 } from '../src/lib/inquiries-repository.ts';
+import { MAX_INQUIRY_REQUEST_BYTES } from '../src/lib/inquiries-validation.ts';
 import {
   POST as publicInquiriesPost,
   GET as publicInquiriesGet,
-  MAX_INQUIRY_REQUEST_BYTES,
 } from '../src/app/api/inquiries/route.ts';
 import { GET as adminInquiriesGet } from '../src/app/api/admin/submissions/inquiries/route.ts';
 import { createSessionToken } from '../src/lib/auth/session.ts';
@@ -557,6 +558,9 @@ describe('General Inquiry & Sponsorship Intake Phase 2 [LBW-52]', () => {
   let editorToken;
 
   before(() => {
+    process.env.NEXTAUTH_SECRET =
+      process.env.NEXTAUTH_SECRET ||
+      'inquiries-test-suite-ephemeral-signing-secret-key-2026-32bytes';
     testDb = createTestDatabase();
     setInquiriesDatabase(testDb);
 
@@ -894,6 +898,7 @@ describe('General Inquiry & Sponsorship Intake Phase 2 [LBW-52]', () => {
 
       try {
         setInquiriesDatabase(brokenDb);
+        setSharedRevocationStore(getRevocationStore());
 
         for (const envMode of ['development', 'production']) {
           process.env.NODE_ENV = envMode;
@@ -917,6 +922,7 @@ describe('General Inquiry & Sponsorship Intake Phase 2 [LBW-52]', () => {
         }
       } finally {
         process.env.NODE_ENV = originalEnv;
+        setSharedRevocationStore(null);
         setInquiriesDatabase(testDb);
         brokenDb.close();
       }
@@ -1059,6 +1065,7 @@ describe('General Inquiry & Sponsorship Intake Phase 2 [LBW-52]', () => {
 
       try {
         setInquiriesDatabase(brokenDb);
+        setSharedRevocationStore(getRevocationStore());
 
         for (const envMode of ['development', 'production']) {
           process.env.NODE_ENV = envMode;
@@ -1083,6 +1090,7 @@ describe('General Inquiry & Sponsorship Intake Phase 2 [LBW-52]', () => {
         }
       } finally {
         process.env.NODE_ENV = originalEnv;
+        setSharedRevocationStore(null);
         setInquiriesDatabase(testDb);
         brokenDb.close();
       }
@@ -1404,6 +1412,9 @@ describe('General Inquiry & Sponsorship Intake Phase 4 Hardening [LBW-52]', () =
   let editorToken;
 
   before(() => {
+    process.env.NEXTAUTH_SECRET =
+      process.env.NEXTAUTH_SECRET ||
+      'inquiries-test-suite-ephemeral-signing-secret-key-2026-32bytes';
     testDb = createTestDatabase();
     setInquiriesDatabase(testDb);
 
