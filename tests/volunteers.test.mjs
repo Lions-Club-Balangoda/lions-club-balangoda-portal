@@ -41,6 +41,7 @@ const VALID_INPUT = {
   phoneNumber: '+94 77 456 7890',
   areaOfInterest: 'Vision Care & Healthcare',
   motivationStatement: 'I am an optometry student eager to support eye testing camps in Balangoda.',
+  privacyConsent: true,
 };
 
 describe('Prospective Volunteer Registration Test Suite [LBW-51]', () => {
@@ -161,6 +162,7 @@ describe('Prospective Volunteer Registration Test Suite [LBW-51]', () => {
         phoneNumber: '+94 77 123 4567',
         areaOfInterest: 'Vision Care <img src=x onerror=alert(1)>',
         motivationStatement: 'Hello <script src="evil.js"></script>World<b>Bold</b>',
+        privacyConsent: true,
       };
 
       const result = validateVolunteerInput(maliciousInput);
@@ -319,7 +321,8 @@ describe('Prospective Volunteer Registration Test Suite [LBW-51]', () => {
     it('UI includes clear privacy notice and accessible error bindings', () => {
       const content = fs.readFileSync(pagePath, 'utf8');
 
-      assert.ok(content.includes('Privacy Assurance'), 'Must include privacy assurance notice');
+      assert.ok(content.includes('PrivacyConsentField'), 'Must render PrivacyConsentField component');
+      assert.ok(content.includes('privacyConsent'), 'Must bind privacyConsent state');
       assert.ok(content.includes('role="alert"'), 'Errors must declare role=alert for screen readers');
       assert.ok(content.includes('isSuccess'), 'Must include success confirmation state');
     });
