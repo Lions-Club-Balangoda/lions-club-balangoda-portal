@@ -16,6 +16,7 @@ import { NextResponse } from 'next/server.js';
 import { validateVolunteerInput } from '../../../lib/volunteers-validation.ts';
 import { saveVolunteerApplication } from '../../../lib/volunteers-repository.ts';
 import { evaluateFormAbuseProtection } from '../../../lib/security/form-abuse-protection.ts';
+import { notifyNewVolunteerSubmission } from '../../../lib/submission-notifications.ts';
 
 export async function POST(request: Request) {
   try {
@@ -66,6 +67,11 @@ export async function POST(request: Request) {
         { status: 429 }
       );
     }
+
+    await notifyNewVolunteerSubmission({
+      applicationId: result.applicationId!,
+      ...validation.sanitizedData,
+    });
 
     // 3. Success Response (AC1, AC5)
     return NextResponse.json(

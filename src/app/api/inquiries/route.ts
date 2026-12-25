@@ -13,6 +13,7 @@ import {
 } from '../../../lib/inquiries-validation.ts';
 import { saveGeneralInquiry } from '../../../lib/inquiries-repository.ts';
 import { createSafeErrorResponse } from '../../../lib/security/safe-error.ts';
+import { notifyNewInquirySubmission } from '../../../lib/submission-notifications.ts';
 
 const PRIVATE_NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, max-age=0',
@@ -178,6 +179,11 @@ export async function POST(request: Request) {
         { status: 503, headers: PRIVATE_NO_STORE_HEADERS }
       );
     }
+
+    await notifyNewInquirySubmission({
+      inquiryId: result.inquiryId!,
+      ...validation.sanitizedData,
+    });
 
     return NextResponse.json(
       {
