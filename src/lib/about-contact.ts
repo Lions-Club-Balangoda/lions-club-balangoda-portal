@@ -1,5 +1,5 @@
 import { VERIFIED_BOARD_MEMBERS } from '../data/board-members.ts';
-import { CLUB_MISSION_VISION, IMPACT_METRICS, SERVICE_PILLARS } from '../data/club-pillars.ts';
+import { CLUB_MISSION_VISION, SERVICE_PILLARS } from '../data/club-pillars.ts';
 import {
   VERIFIED_CHARTER_SUMMARY,
   VERIFIED_DONATION_GUIDANCE,
@@ -7,6 +7,7 @@ import {
   VERIFIED_SECRETARIAT_LOCATION,
 } from '../data/club-about-contact.ts';
 import type { ExecutiveMember } from '../types/board.ts';
+import type { ImpactMetric } from '../types/homepage.ts';
 import type {
   OfficerContactSummary,
   VerifiedAboutData,
@@ -56,12 +57,14 @@ export function getVerifiedOfficers(
 /**
  * Returns verified data payload for the /about page.
  */
-export function getVerifiedAboutData(): VerifiedAboutData {
+export function getVerifiedAboutData(
+  impactMetrics: readonly ImpactMetric[] = []
+): VerifiedAboutData {
   return {
     charter: VERIFIED_CHARTER_SUMMARY,
     missionVision: CLUB_MISSION_VISION,
     pillars: SERVICE_PILLARS,
-    impactMetrics: IMPACT_METRICS,
+    impactMetrics,
     officers: getVerifiedOfficers(),
   };
 }
