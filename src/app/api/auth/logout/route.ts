@@ -9,7 +9,7 @@ import {
  * API Route: POST /api/auth/logout
  * Handles officer logout, revokes session token server-side, and clears cookies.
  */
-export async function POST(request?: Request | NextRequest) {
+export async function POST(request: Request | NextRequest) {
   const token = extractTokenFromRequest(request);
   revokeSessionToken(token);
 

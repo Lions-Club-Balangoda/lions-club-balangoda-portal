@@ -12,7 +12,7 @@ import {
   SESSION_COOKIE_NAME,
 } from '../../../../../lib/auth/session.ts';
 
-export async function POST(request?: Request) {
+export async function POST(request: Request) {
   const token = extractTokenFromRequest(request);
   revokeSessionToken(token);
 
