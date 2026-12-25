@@ -133,7 +133,7 @@ jobs:
       - name: Run Playwright E2E suite
         env:
           E2E_BASE_URL: http://127.0.0.1:3000
-          E2E_SQLITE_DB_PATH: ${{ runner.temp }}/lions-club-lbw69-e2e.sqlite
+          E2E_SQLITE_DB_PATH: /tmp/lions-club-lbw69-e2e.sqlite
           E2E_CLEANUP_DB: 'true'
           E2E_ADMIN_EMAIL: e2e-admin@lionsbalangoda.test
         run: |
