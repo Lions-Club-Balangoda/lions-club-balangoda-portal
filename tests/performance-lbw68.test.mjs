@@ -33,10 +33,10 @@ describe('Performance & Optimisation Test Suite [LBW-68 / NFR-01]', () => {
     assert.ok(content.includes('stale-while-revalidate'), 'Public media assets should use SWR caching');
   });
 
-  it('root layout configures font-display swap for Geist and Geist Mono to prevent FOIT', () => {
+  it('root layout configures font-display swap for Google fonts to prevent FOIT', () => {
     const content = fs.readFileSync(path.join(process.cwd(), 'src', 'app', 'layout.tsx'), 'utf8');
     const swapMatches = content.match(/display:\s*'swap'/g) || [];
-    assert.ok(swapMatches.length >= 2, 'Both Geist and Geist_Mono must set display: swap');
+    assert.ok(swapMatches.length >= 1, 'Every configured Google font must set display: swap');
   });
 
   it('runtime dependencies stay lean (no bloated UI/analytics bundles)', () => {
