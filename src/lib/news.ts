@@ -5,25 +5,13 @@ import { SEED_NEWS } from '../data/mock-news.ts';
  * Sanitizes rich text / HTML content to defend against XSS attacks (SEC-02, SEC-03).
  * Removes executable script tags, event handlers, and unsafe protocols while preserving safe formatting tags.
  */
+import { sanitizeHtml } from './security/sanitization.ts';
+
+/**
+ * Sanitizes news content using the shared strict allow-list HTML sanitizer (LBW-82, SEC-03).
+ */
 export function sanitizeNewsContent(rawHtml: string): string {
-  if (!rawHtml) return '';
-
-  let sanitized = rawHtml;
-
-  // 1. Remove script tags and their content
-  sanitized = sanitized.replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '');
-
-  // 2. Remove iframe, object, embed tags
-  sanitized = sanitized.replace(/<\/?(iframe|object|embed|applet|form|input|button)\b[^>]*>/gi, '');
-
-  // 3. Remove inline event handlers (e.g., onclick, onerror, onload)
-  sanitized = sanitized.replace(/\s*on\w+\s*=\s*(['"]).*?\1/gi, '');
-  sanitized = sanitized.replace(/\s*on\w+\s*=\s*[^>\s]+/gi, '');
-
-  // 4. Disarm javascript: or data: in href/src attributes
-  sanitized = sanitized.replace(/(href|src)\s*=\s*(['"])\s*(javascript|data):.*?\2/gi, '$1="#"');
-
-  return sanitized.trim();
+  return sanitizeHtml(rawHtml);
 }
 
 /**

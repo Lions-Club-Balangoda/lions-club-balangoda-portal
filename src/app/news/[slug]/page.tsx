@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import { getPublishedNewsBySlugFromDb } from '../../../lib/news-repository.ts';
-import { formatNewsDate } from '../../../lib/news.ts';
+import { formatNewsDate, sanitizeNewsContent } from '../../../lib/news.ts';
 import {
   buildCanonicalUrl,
   normalizeMetaDescription,
@@ -136,10 +136,10 @@ export default async function NewsDetailPage({ params }: NewsDetailPageProps) {
           </div>
         )}
 
-        {/* Article Body Content (Sanitized) */}
+        {/* Article Body Content (Allow-list Sanitized) */}
         <div
           className="prose prose-zinc dark:prose-invert max-w-none text-zinc-800 dark:text-zinc-200 leading-relaxed space-y-4"
-          dangerouslySetInnerHTML={{ __html: news.content }}
+          dangerouslySetInnerHTML={{ __html: sanitizeNewsContent(news.content) }}
         />
 
         {/* Footer Attribution */}
