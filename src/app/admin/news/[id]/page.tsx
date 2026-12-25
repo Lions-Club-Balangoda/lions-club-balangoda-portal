@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import type { UserRole } from '../../../../types/rbac';
@@ -17,7 +17,7 @@ interface AuthSessionUser {
   role: UserRole;
 }
 
-export default function AdminNewsDetailPage() {
+function AdminNewsDetailContent() {
   const router = useRouter();
   const params = useParams();
   const newsId = typeof params?.id === 'string' ? params.id : '';
@@ -105,11 +105,12 @@ export default function AdminNewsDetailPage() {
 
   const handleSignOut = async () => {
     try {
-      await fetch('/api/admin/auth/logout', { method: 'POST' });
+      const res = await fetch('/api/admin/auth/logout', { method: 'POST' });
+      if (!res.ok) return;
+      router.push('/');
     } catch {
-      // ignore
+      // Do not redirect on failed server-side logout
     }
-    router.push('/admin/login');
   };
 
   // Confirm Delete
@@ -409,5 +410,13 @@ export default function AdminNewsDetailPage() {
         }}
       />
     </div>
+  );
+}
+
+export default function AdminNewsDetailPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-zinc-50 dark:bg-zinc-950" />}>
+      <AdminNewsDetailContent />
+    </Suspense>
   );
 }

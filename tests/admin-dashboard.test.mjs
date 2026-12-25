@@ -11,10 +11,22 @@
  *   AC4: Usable on tablet and desktop; basic usability on mobile
  */
 
-import test, { describe, it } from 'node:test';
+import test, { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+
+const ORIGINAL_NEXTAUTH_SECRET = process.env.NEXTAUTH_SECRET;
+before(() => {
+  process.env.NEXTAUTH_SECRET = 'test-only-dashboard-signing-secret-at-least-32-chars!';
+});
+after(() => {
+  if (ORIGINAL_NEXTAUTH_SECRET === undefined) {
+    delete process.env.NEXTAUTH_SECRET;
+  } else {
+    process.env.NEXTAUTH_SECRET = ORIGINAL_NEXTAUTH_SECRET;
+  }
+});
 
 import {
   ADMIN_NAV_ITEMS,

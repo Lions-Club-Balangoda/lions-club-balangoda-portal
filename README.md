@@ -150,6 +150,15 @@ Visit [http://localhost:3000](http://localhost:3000) to view the portal.
 - **Database Schema Specification:** [Docs/database-schema-specification.md](Docs/database-schema-specification.md)
 - **CMS Admin Screen Specifications:** [Docs/CMS-Admin/screen-specifications.md](Docs/CMS-Admin/screen-specifications.md)
 - **QA Strategy & Test Cases:** [Docs/QA/test-strategy.md](Docs/QA/test-strategy.md)
+- **System Architecture & Technical Design:** [Docs/system-architecture.md](Docs/system-architecture.md)
+- **API Reference:** [Docs/api-reference.md](Docs/api-reference.md)
+- **Operations & Handover Guide:** [Docs/operations-and-handover.md](Docs/operations-and-handover.md)
+- **Production Environment & Secrets:** [Docs/production-env-and-secrets.md](Docs/production-env-and-secrets.md)
+- **Rate-Limit Policy (LBW-53):** [Docs/rate-limit-policy.md](Docs/rate-limit-policy.md)
+- **Password Recovery Runbook (LBW-60):** [Docs/password-recovery-runbook.md](Docs/password-recovery-runbook.md)
+- **CSV Export Handoff (LBW-63):** [Docs/csv-export-handoff.md](Docs/csv-export-handoff.md)
+- **Cross-Browser QA Report (LBW-66):** [Docs/QA/lbw-66-cross-browser-test-report.md](Docs/QA/lbw-66-cross-browser-test-report.md)
+- **CI / GitHub Actions Setup:** [Docs/CI-Setup.md](Docs/CI-Setup.md)
 # Lions Club of Balangoda — Community Web Portal & CMS
 
 > **IS5109 Community Project** · Group 14 · Department of Computing & Information Systems, Sabaragamuwa University of Sri Lanka
@@ -390,23 +399,19 @@ If anything fails, check the [Troubleshooting](#troubleshooting) section below.
 
 All configuration is loaded from environment variables. **No secrets are committed.**
 
-See [`.env.example`](.env.example) for the full list with descriptions.
+See [`.env.example`](.env.example) and [Docs/production-env-and-secrets.md](Docs/production-env-and-secrets.md) for the full variable inventory, classification, and `npm run env:check` validation.
 
 | Variable | Required | Description |
 |---|---|---|
-| `DATABASE_URL` | ✅ | PostgreSQL connection string |
-| `NEXTAUTH_SECRET` | ✅ | JWT signing secret (min 32 chars) |
-| `NEXT_PUBLIC_APP_URL` | ✅ | Frontend base URL |
-| `API_PORT` | Optional | Express server port (default: 4000) |
-| `CLOUDINARY_CLOUD_NAME` | For uploads | Cloudinary account name |
-| `CLOUDINARY_API_KEY` | For uploads | Cloudinary API key |
-| `CLOUDINARY_API_SECRET` | For uploads | Cloudinary API secret |
-| `SMTP_HOST` | For emails | SMTP server host |
-| `SMTP_PORT` | For emails | SMTP port (587 for STARTTLS) |
-| `SMTP_USER` | For emails | SMTP username |
-| `SMTP_PASSWORD` | For emails | SMTP password |
-| `EMAIL_FROM` | For emails | Sender address |
-| `ADMIN_NOTIFICATION_EMAIL` | For emails | Admin receiving address |
+| `NEXTAUTH_SECRET` | ✅ | Dedicated JWT signing secret (min 32 chars, no fallback) |
+| `NEXT_PUBLIC_APP_URL` | ✅ (Staging/Prod) | Frontend base URL (`https://` in staging/prod) |
+| `APP_ENV` / `NEXT_PUBLIC_APP_ENV` | Staging/Prod | Deployment stage (`staging` \| `production`) |
+| `DATABASE_URL` | Express/Scripts | PostgreSQL connection string (Next.js runtime currently uses SQLite) |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | For uploads | Cloudinary credentials (required in production) |
+| `RESEND_API_KEY` | For email | Active transactional email provider (Resend HTTPS API) |
+| `EMAIL_FROM` | Recommended | Verified Resend sender address |
+| `TRUST_PROXY` / `TRUSTED_PROXY_HOPS` | Behind proxy | Explicit proxy header trust for IP rate limiting & HTTPS |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | Legacy / Optional | Unused by `src/lib/email.ts`; retained until team confirms removal |
 
 ---
 
@@ -423,9 +428,12 @@ See [`.env.example`](.env.example) for the full list with descriptions.
 | Lint + fix | `npm run lint:fix` | ESLint auto-fix |
 | Format | `npm run format` | Prettier write |
 | Format check | `npm run format:check` | Prettier check (CI-friendly) |
-| Migrate | `npm run db:migrate` | Apply pending SQL migrations |
-| Seed | `npm run db:seed` | Load baseline seed data |
-| Test | `npm test` | Node.js built-in test runner |
+| Migrate | `npm run db:migrate` | Apply pending SQL migrations (PostgreSQL) |
+| Seed | `npm run db:seed` | Load baseline seed data (PostgreSQL) |
+| Env Check | `npm run env:check` | Validate environment & secret configuration |
+| Type Check | `npx tsc --noEmit` | Run TypeScript compiler check |
+| Test | `npm test` | Node.js built-in test runner (`tests/*.test.mjs`) |
+| Browser E2E | `npm run test:e2e` | Playwright responsive suite (local Google Chrome) |
 
 ---
 
@@ -466,7 +474,9 @@ src/hooks/         ← Custom React hooks
 src/data/          ← Static / mock data for development
 ```
 
-Calls the Express API over `NEXT_PUBLIC_API_URL` for all dynamic data.
+**Active Next.js Full-Stack Runtime (`src/`):**
+
+In the current implemented portal, Next.js App Router (`src/app/api/**/route.ts`) handles all public and CMS API requests directly, backed by repositories in `src/lib/` and local SQLite (`.data/portal.sqlite` via `src/lib/db.ts`). The `server/` Express backend is a scaffold for the proposed PostgreSQL production architecture. See [Docs/system-architecture.md](Docs/system-architecture.md) for full details.
 
 ---
 

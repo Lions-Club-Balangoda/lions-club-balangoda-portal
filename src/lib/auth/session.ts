@@ -2,7 +2,12 @@ import crypto from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { getDatabase } from '../db.ts';
 import { verifyPassword } from './password.ts';
-import { getServerSecret } from './secrets.ts';
+import { validateAuthSigningSecret } from './secrets.ts';
+import {
+  getRevocationStore,
+  getTokenRevocationKey,
+  isRevocationStoreAvailable,
+} from './revocation.ts';
 
 export type UserRole = 'ADMIN' | 'EDITOR';
 
@@ -17,6 +22,7 @@ export interface SessionUser {
 
 export interface SessionPayload {
   sub: string;
+  jti?: string;
   username: string;
   email: string;
   fullName: string;
@@ -39,7 +45,6 @@ export interface AuthFailureResult {
 
 export type AuthResult = AuthSuccessResult | AuthFailureResult;
 
-export const DEFAULT_SECRET = 'ci-test-secret-must-be-at-least-32-chars-long-balangoda-portal';
 export const TOKEN_EXPIRY_SECONDS = 60 * 60 * 8; // 8 hours
 export const SESSION_COOKIE_NAME = 'lions_session_token';
 export const DEFAULT_SESSION_EXPIRY_SECONDS = TOKEN_EXPIRY_SECONDS;
@@ -61,14 +66,18 @@ function fromBase64Url(str: string): string {
 }
 
 /**
- * Resolves the signing secret safely from environment secrets.
+ * Resolves the dedicated NEXTAUTH_SECRET signing secret without hardcoded fallbacks.
+ * Throws a safe configuration error if missing, placeholder, weak, or legacy-default.
  */
 export function getAuthSecret(): string {
-  try {
-    return getServerSecret('NEXTAUTH_SECRET', { fallback: DEFAULT_SECRET }) || DEFAULT_SECRET;
-  } catch {
-    return DEFAULT_SECRET;
+  const rawSecret = process.env.NEXTAUTH_SECRET;
+  const validation = validateAuthSigningSecret(rawSecret);
+  if (!validation.valid) {
+    throw new Error(
+      `Authentication configuration error: ${validation.reason || 'NEXTAUTH_SECRET is invalid.'}`
+    );
   }
+  return rawSecret!.trim();
 }
 
 /**
@@ -85,6 +94,7 @@ export function createSessionToken(
 
   const payload: SessionPayload = {
     sub: user.userId,
+    jti: crypto.randomUUID(),
     username: user.username,
     email: user.email,
     fullName: user.fullName,
@@ -120,7 +130,17 @@ export function verifySessionToken(
   }
 
   const [encodedHeader, encodedPayload, signature] = parts;
-  const secret = customSecret || getAuthSecret();
+  let secret: string;
+  if (customSecret) {
+    secret = customSecret;
+  } else {
+    try {
+      secret = getAuthSecret();
+    } catch {
+      // Fail closed when NEXTAUTH_SECRET is missing or invalid
+      return null;
+    }
+  }
   const dataToSign = `${encodedHeader}.${encodedPayload}`;
 
   const expectedSignature = crypto
@@ -145,6 +165,20 @@ export function verifySessionToken(
 
     // Verify token expiration
     if (payload.exp && payload.exp < now) {
+      return null;
+    }
+
+    // Verify server-side token & user session revocation (LBW-38, LBW-60)
+    // Fail-closed in staging/production if persistent shared revocation store is unavailable
+    if (!isRevocationStoreAvailable()) {
+      return null;
+    }
+    const revocationStore = getRevocationStore();
+    const revocationKey = getTokenRevocationKey(token, payload.jti);
+    if (revocationStore.isTokenRevoked(revocationKey, now)) {
+      return null;
+    }
+    if (revocationStore.isUserSessionRevoked(payload.sub, payload.iat)) {
       return null;
     }
 
@@ -207,18 +241,14 @@ export async function authenticateUser(
         }
       | undefined;
 
-    if (!row) {
+    const DUMMY_BCRYPT_HASH = '$2a$12$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy';
+
+    if (!row || row.is_active !== 1) {
+      // Constant-time dummy bcrypt check to avoid timing-based account enumeration
+      await verifyPassword(password, DUMMY_BCRYPT_HASH);
       return {
         success: false,
         error: 'Invalid email or password. Please verify your credentials and try again.',
-        statusCode: 401,
-      };
-    }
-
-    if (row.is_active !== 1) {
-      return {
-        success: false,
-        error: 'Your account has been deactivated. Please contact the administrator.',
         statusCode: 401,
       };
     }
@@ -282,11 +312,13 @@ export function extractBearerToken(authHeader: string | null | undefined): strin
 /**
  * Extracts session token from either Authorization header or cookies.
  */
-export function extractTokenFromRequest(request: {
-  headers?: Headers | Record<string, string | string[] | undefined>;
-}): string | null {
+export function extractTokenFromRequest(
+  request?: {
+    headers?: Headers | Record<string, string | string[] | undefined>;
+  } | null
+): string | null {
+  if (!request || !request.headers) return null;
   const headers = request.headers;
-  if (!headers) return null;
 
   // 1. Check Authorization header
   let authHeader: string | null = null;
@@ -370,4 +402,31 @@ export function authorizeRequest(
     user,
     statusCode: 200,
   };
+}
+
+/**
+ * Revokes a single session token server-side on logout.
+ */
+export function revokeSessionToken(
+  token: string | null | undefined,
+  customSecret?: string
+): boolean {
+  if (!isRevocationStoreAvailable()) {
+    return false;
+  }
+  if (!token || typeof token !== 'string') return false;
+  const payload = verifySessionToken(token, customSecret);
+  const now = Math.floor(Date.now() / 1000);
+  const exp = payload?.exp ?? now + TOKEN_EXPIRY_SECONDS;
+  const key = getTokenRevocationKey(token, payload?.jti);
+  getRevocationStore().revokeToken(key, exp);
+  return true;
+}
+
+/**
+ * Revokes all active sessions for a user (for LBW-60 password recovery).
+ */
+export function revokeAllUserSessions(userId: string, revokedAtSeconds?: number): void {
+  if (!userId) return;
+  getRevocationStore().revokeAllUserSessions(userId, revokedAtSeconds);
 }

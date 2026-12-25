@@ -13,7 +13,12 @@
  */
 
 import type { DatabaseSync } from 'node:sqlite';
-import type { ServicePillar, ContentStatus, ProjectImpactMetric } from '../types/project.ts';
+import type {
+  ServicePillar,
+  ContentStatus,
+  ProjectImpactMetric,
+  ProjectGalleryImage,
+} from '../types/project.ts';
 import { sanitizeProjectDescription } from './projects.ts';
 import { sanitizeSlug, sanitizeText } from './security/sanitization.ts';
 import { checkProjectSlugExists, verifyMediaAssetExists } from './projects-repository.ts';
@@ -47,6 +52,7 @@ export interface ProjectValidationResult {
     coverImageUrl: string | null;
     coverAssetId?: string | null;
     impactMetrics?: ProjectImpactMetric[];
+    gallery?: ProjectGalleryImage[];
     photos?: string[];
   };
 }
@@ -98,6 +104,67 @@ function validateCoverAssetIdField(
 /**
  * Validates an incoming project creation payload (LBW-44 AC-2, AC-3, AC-6).
  */
+const MAX_GALLERY_ITEMS = 20;
+
+function validateGalleryField(rawGallery: unknown): {
+  gallery?: ProjectGalleryImage[];
+  error?: string;
+} {
+  if (rawGallery === undefined) return {};
+  if (rawGallery === null) return { gallery: [] };
+  if (!Array.isArray(rawGallery)) {
+    return { error: 'Gallery must be an array of image items.' };
+  }
+  if (rawGallery.length > MAX_GALLERY_ITEMS) {
+    return { error: `Gallery cannot exceed ${MAX_GALLERY_ITEMS} images.` };
+  }
+
+  const normalizedItems: ProjectGalleryImage[] = [];
+  const seenUrls = new Set<string>();
+
+  for (let i = 0; i < rawGallery.length; i++) {
+    const item = rawGallery[i];
+    if (!item || typeof item !== 'object') {
+      return { error: `Gallery item #${i + 1} must be an object.` };
+    }
+    const g = item as Record<string, unknown>;
+    const rawUrl = typeof g.imageUrl === 'string' ? g.imageUrl.trim() : '';
+    if (!rawUrl) {
+      return { error: `Gallery item #${i + 1} is missing an image URL.` };
+    }
+    if (rawUrl.length > 2048 || (!/^https?:\/\//i.test(rawUrl) && !rawUrl.startsWith('/'))) {
+      return {
+        error: `Gallery item #${i + 1} must have a valid HTTP/HTTPS URL or root-relative path.`,
+      };
+    }
+
+    if (seenUrls.has(rawUrl)) continue;
+    seenUrls.add(rawUrl);
+
+    const rawCaption = typeof g.caption === 'string' ? sanitizeText(g.caption.trim(), 300) : '';
+    const caption = rawCaption.length > 0 ? rawCaption : null;
+    const displayOrder =
+      typeof g.displayOrder === 'number' && Number.isFinite(g.displayOrder)
+        ? g.displayOrder
+        : normalizedItems.length;
+
+    normalizedItems.push({
+      id: typeof g.id === 'string' && g.id.trim() ? g.id.trim() : undefined,
+      imageUrl: rawUrl,
+      caption,
+      displayOrder,
+    });
+  }
+
+  normalizedItems.sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+  const ordered = normalizedItems.map((item, idx) => ({
+    ...item,
+    displayOrder: idx,
+  }));
+
+  return { gallery: ordered };
+}
+
 export function validateProjectCreateInput(
   raw: unknown,
   options: ValidationOptions = {}
@@ -314,6 +381,11 @@ export function validateProjectCreateInput(
   }
 
   // 11. Photos / Gallery URLs validation (Optional array)
+  const galleryResult = validateGalleryField(data.gallery);
+  if (galleryResult.error) {
+    errors.gallery = galleryResult.error;
+  }
+
   let photos: string[] | undefined = undefined;
   if (data.photos !== undefined && data.photos !== null) {
     if (!Array.isArray(data.photos)) {
@@ -347,6 +419,7 @@ export function validateProjectCreateInput(
       coverImageUrl,
       coverAssetId,
       impactMetrics,
+      gallery: galleryResult.gallery,
       photos,
     },
   };
@@ -592,6 +665,14 @@ export function validateProjectUpdateInput(
         sanitized.impactMetrics = validatedMetrics;
       }
     }
+  }
+
+  // Gallery (structured with captions and displayOrder)
+  const galleryResult = validateGalleryField(data.gallery);
+  if (galleryResult.error) {
+    errors.gallery = galleryResult.error;
+  } else if (galleryResult.gallery !== undefined) {
+    sanitized.gallery = galleryResult.gallery;
   }
 
   // Photos

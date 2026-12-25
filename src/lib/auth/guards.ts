@@ -15,7 +15,7 @@
 import { NextResponse } from 'next/server.js';
 import type { AuthUser, UserRole, Resource, Operation } from '../../types/rbac.ts';
 import { satisfiesRole, hasPermission } from '../../types/rbac.ts';
-import { verifySessionToken, SESSION_COOKIE_NAME } from './session.ts';
+import { verifySessionToken, SESSION_COOKIE_NAME, getAuthSecret } from './session.ts';
 
 /**
  * Standard Defensive Error Payload (AC5)
@@ -27,16 +27,7 @@ export interface DefensiveErrorPayload {
   message: string;
 }
 
-/**
- * Retrieves the cryptographic secret for session validation.
- */
-export function getAuthSecret(): string {
-  const secret =
-    process.env.NEXTAUTH_SECRET ||
-    process.env.SUPABASE_SECRET_KEY ||
-    'balangoda-dev-session-signing-secret-key-32chars!';
-  return secret;
-}
+export { getAuthSecret };
 
 /**
  * Extracts session token from HTTP Request headers or Cookie header.
@@ -114,12 +105,24 @@ export interface GuardResult {
  */
 export async function requireAuth(request: Request | Headers): Promise<GuardResult> {
   const token = extractToken(request);
-  const secret = getAuthSecret();
 
   if (!token) {
     return {
       user: null,
       errorResponse: createDefensiveAuthResponse(401),
+    };
+  }
+
+  let secret: string;
+  try {
+    secret = getAuthSecret();
+  } catch {
+    return {
+      user: null,
+      errorResponse: createDefensiveAuthResponse(
+        500,
+        'Authentication service is not properly configured.'
+      ),
     };
   }
 
