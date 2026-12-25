@@ -41,7 +41,9 @@ export function getAuthSecret(): string {
 /**
  * Extracts session token from HTTP Request headers or Cookie header.
  */
-export function extractToken(request: Request | Headers | string | null | undefined): string | null {
+export function extractToken(
+  request: Request | Headers | string | null | undefined
+): string | null {
   if (!request) return null;
 
   if (typeof request === 'string') {

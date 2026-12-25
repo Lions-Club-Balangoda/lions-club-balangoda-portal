@@ -16,12 +16,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-import {
-  USER_ROLES,
-  ROLE_DEFINITIONS,
-  hasPermission,
-  satisfiesRole,
-} from '../src/types/rbac.ts';
+import { USER_ROLES, ROLE_DEFINITIONS, hasPermission, satisfiesRole } from '../src/types/rbac.ts';
 
 import {
   signSessionToken,
@@ -293,8 +288,7 @@ describe('Role-Based Access Control (RBAC) Test Suite [LBW-39]', () => {
       );
       decodedPayload.rol = 'ADMIN';
 
-      const tamperedPayload = Buffer.from(JSON.stringify(decodedPayload))
-        .toString('base64url');
+      const tamperedPayload = Buffer.from(JSON.stringify(decodedPayload)).toString('base64url');
 
       const forgedToken = `${header}.${tamperedPayload}.${signature}`;
 
