@@ -62,18 +62,27 @@ export function DeleteConfirmModal({
                 Permanently Delete {itemType.charAt(0).toUpperCase() + itemType.slice(1)}?
               </h3>
               <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                Are you sure you want to delete <strong className="font-semibold text-zinc-900 dark:text-white">&ldquo;{itemTitle}&rdquo;</strong>?
+                Are you sure you want to delete{' '}
+                <strong className="font-semibold text-zinc-900 dark:text-white">
+                  &ldquo;{itemTitle}&rdquo;
+                </strong>
+                ?
               </p>
             </div>
           </div>
 
           {/* Explanation */}
           <div className="mt-4 p-3.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 text-xs text-red-800 dark:text-red-300 leading-relaxed">
-            This action will permanently delete this {itemType} from the database. <strong>This action cannot be undone.</strong> Public visitors will no longer be able to see or access this content.
+            This action will permanently delete this {itemType} from the database.{' '}
+            <strong>This action cannot be undone.</strong> Public visitors will no longer be able to
+            see or access this content.
           </div>
 
           {errorMessage && (
-            <div className="mt-3 p-3 rounded-xl bg-red-100 text-red-700 text-xs font-medium" role="alert">
+            <div
+              className="mt-3 p-3 rounded-xl bg-red-100 text-red-700 text-xs font-medium"
+              role="alert"
+            >
               {errorMessage}
             </div>
           )}
@@ -169,17 +178,26 @@ export function UnpublishConfirmModal({
                 Unpublish {itemType.charAt(0).toUpperCase() + itemType.slice(1)}?
               </h3>
               <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                Move <strong className="font-semibold text-zinc-900 dark:text-white">&ldquo;{itemTitle}&rdquo;</strong> back to drafts?
+                Move{' '}
+                <strong className="font-semibold text-zinc-900 dark:text-white">
+                  &ldquo;{itemTitle}&rdquo;
+                </strong>{' '}
+                back to drafts?
               </p>
             </div>
           </div>
 
           <div className="mt-4 p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
-            This will immediately remove this {itemType} from the public website. However, <strong>none of your content will be lost</strong>. The item will be safely saved in your CMS drafts, and you can edit or re-publish it at any time.
+            This will immediately remove this {itemType} from the public website. However,{' '}
+            <strong>none of your content will be lost</strong>. The item will be safely saved in
+            your CMS drafts, and you can edit or re-publish it at any time.
           </div>
 
           {errorMessage && (
-            <div className="mt-3 p-3 rounded-xl bg-red-100 text-red-700 text-xs font-medium" role="alert">
+            <div
+              className="mt-3 p-3 rounded-xl bg-red-100 text-red-700 text-xs font-medium"
+              role="alert"
+            >
               {errorMessage}
             </div>
           )}

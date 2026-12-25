@@ -270,4 +270,3 @@ export function AdminNavIcon({
       return <DashboardIcon className={className} />;
   }
 }
-
