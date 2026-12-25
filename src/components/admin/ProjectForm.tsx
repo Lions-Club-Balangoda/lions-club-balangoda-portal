@@ -10,6 +10,7 @@ import type {
   ProjectImpactMetric,
 } from '../../types/project';
 import { SERVICE_PILLAR_LABELS } from '../../lib/projects';
+import { RichTextEditor } from './RichTextEditor';
 import type { UserRole } from '../../types/rbac';
 
 export interface ProjectFormProps {
@@ -782,19 +783,14 @@ export function ProjectForm({
           >
             Project Narrative / Full Story <span className="text-red-500">*</span>
           </label>
-          <textarea
+          <RichTextEditor
             id="project-description"
-            rows={8}
-            required
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Full detailed project report. Basic semantic HTML tags (<p>, <strong>, <em>, <ul>, <ol>, <li>) are supported and sanitized against XSS."
-            data-testid="project-description-textarea"
-            className={`w-full px-4 py-3 rounded-xl text-sm font-mono bg-zinc-50 dark:bg-zinc-800 border ${
-              fieldErrors.description
-                ? 'border-red-500 focus:ring-red-500'
-                : 'border-zinc-200 dark:border-zinc-700 focus:ring-amber-500'
-            } text-zinc-900 dark:text-white focus:outline-none focus:ring-2 leading-relaxed`}
+            onChange={setDescription}
+            hasError={Boolean(fieldErrors.description)}
+            testId="project-description-textarea"
+            ariaLabel="Project Narrative / Full Story"
+            placeholder="Write the full project report using headings, bold/italic text, lists, links, or inline images..."
           />
           {fieldErrors.description && (
             <p className="mt-1 text-xs text-red-600 font-semibold" data-testid="error-description">
