@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server.js';
 import { authorizeRequest } from '../../../../lib/auth/session.ts';
 import { deleteMediaAsset, uploadMediaAsset } from '../../../../lib/media.ts';
 import { insertMediaAsset } from '../../../../lib/media-repository.ts';
+import { createSafeErrorResponse } from '../../../../lib/security/safe-error.ts';
 
 export async function POST(req: NextRequest | Request) {
   const auth = authorizeRequest(req, ['ADMIN', 'EDITOR']);
@@ -61,10 +62,10 @@ export async function POST(req: NextRequest | Request) {
       { status: 201 }
     );
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal server error';
-    return NextResponse.json(
-      { success: false, error: `Upload error: ${message}` },
-      { status: 500 }
-    );
+    return createSafeErrorResponse(err, {
+      statusCode: 500,
+      fallbackMessage: 'Unable to process media upload at this time.',
+      trackingPrefix: 'API /api/media/upload',
+    });
   }
 }

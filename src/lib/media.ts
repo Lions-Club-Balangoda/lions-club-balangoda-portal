@@ -137,20 +137,6 @@ export function validateImageBuffer(
     return { valid: true, mimeType: 'image/webp' };
   }
 
-  // 3. Fallback to extension validation if buffer header is ambiguous but safe
-  if (fileName) {
-    const ext = fileName.split('.').pop()?.toLowerCase();
-    if (ext === 'jpg' || ext === 'jpeg') {
-      return { valid: true, mimeType: 'image/jpeg' };
-    }
-    if (ext === 'png') {
-      return { valid: true, mimeType: 'image/png' };
-    }
-    if (ext === 'webp') {
-      return { valid: true, mimeType: 'image/webp' };
-    }
-  }
-
   return {
     valid: false,
     error: 'Unsupported file type. Only JPEG, PNG, and WebP image formats are permitted.',
