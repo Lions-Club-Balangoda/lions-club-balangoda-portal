@@ -1,21 +1,23 @@
 import React, { Suspense } from 'react';
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Newsreader, Source_Sans_3 } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
 import { DEFAULT_OG_DESCRIPTION, getSiteUrl, SITE_NAME } from '../lib/seo.ts';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+const displayFont = Newsreader({
+  variable: '--font-display',
   subsets: ['latin'],
   display: 'swap',
+  weight: ['400', '500', '600', '700'],
 });
 
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
+const bodyFont = Source_Sans_3({
+  variable: '--font-body',
   subsets: ['latin'],
   display: 'swap',
+  weight: ['400', '500', '600', '700'],
 });
 
 export const metadata: Metadata = {
@@ -46,9 +48,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-white text-zinc-900 dark:bg-black dark:text-zinc-50 antialiased font-sans">
-        <Suspense fallback={<div className="h-16 w-full bg-blue-950" />}>
+    <html lang="en" className={`${displayFont.variable} ${bodyFont.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col bg-[#f8f4ee] text-[#1f1a1b] antialiased font-sans">
+        <Suspense fallback={<div className="h-[72px] w-full bg-[#3e0f16]" />}>
           <Navbar />
         </Suspense>
         <main className="flex-1 flex flex-col">{children}</main>

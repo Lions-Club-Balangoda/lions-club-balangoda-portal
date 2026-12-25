@@ -67,16 +67,16 @@ function LoginForm() {
   };
 
   return (
-    <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl border border-zinc-100 dark:bg-zinc-900 dark:border-zinc-800">
+    <div className="w-full max-w-md bg-[#fffdfa] p-8 sm:p-10 border border-[#e2d8cb] border-t-4 border-t-[#5a1822]">
       <div className="text-center mb-8">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-900 text-amber-400 font-bold text-2xl shadow-md">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center border border-[#b08a4e] bg-[#5a1822] text-[#f8f4ee] font-serif text-2xl font-semibold">
           L
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+        <h1 className="font-serif text-2xl sm:text-3xl font-medium tracking-tight text-[#3e0f16]">
           Officer Portal Sign In
         </h1>
-        <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-          Lions Club of Balangoda Content Management System
+        <p className="mt-1.5 text-xs uppercase tracking-[0.14em] text-[#5c5052]">
+          Lions Club of Balangoda CMS
         </p>
       </div>
 
@@ -138,7 +138,7 @@ function LoginForm() {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full rounded-lg bg-blue-900 px-4 py-3 font-semibold text-white shadow-md transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2 disabled:opacity-50 flex items-center justify-center gap-2"
+          className="w-full bg-[#5a1822] px-4 py-3 text-xs font-bold uppercase tracking-[0.14em] text-[#f8f4ee] transition-colors hover:bg-[#73212d] focus:outline-none focus:ring-2 focus:ring-[#b08a4e] focus:ring-offset-2 disabled:opacity-50 flex items-center justify-center gap-2"
         >
           {isLoading ? (
             <>
@@ -151,18 +151,18 @@ function LoginForm() {
         </button>
       </form>
 
-      <div className="mt-8 pt-6 border-t border-zinc-100 dark:border-zinc-800 flex flex-col gap-2 text-center text-xs text-zinc-500">
+      <div className="mt-8 pt-6 border-t border-[#e2d8cb] flex flex-col gap-2 text-center text-xs text-[#5c5052]">
         <Link
           href="/admin/forgot-password"
-          className="font-medium text-blue-900 hover:text-blue-700 dark:text-amber-400 hover:underline"
+          className="font-semibold text-[#5a1822] hover:text-[#3e0f16] underline underline-offset-4 decoration-[#b08a4e]"
         >
           Forgot your password?
         </Link>
         <Link
           href="/"
-          className="font-medium text-blue-900 hover:text-blue-700 dark:text-blue-400 hover:underline"
+          className="font-medium text-[#5c5052] hover:text-[#3e0f16]"
         >
-          ← Return to Public Website
+          &larr; Return to Public Website
         </Link>
       </div>
     </div>
@@ -171,9 +171,9 @@ function LoginForm() {
 
 export default function AdminLoginPage() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-zinc-50 px-4 py-12 dark:bg-zinc-950">
+    <div className="min-h-[80vh] flex items-center justify-center bg-[#f8f4ee] px-4 py-14">
       <Suspense
-        fallback={<div className="h-96 w-full max-w-md animate-pulse bg-white rounded-2xl" />}
+        fallback={<div className="h-96 w-full max-w-md animate-pulse bg-[#fffdfa] border border-[#e2d8cb]" />}
       >
         <LoginForm />
       </Suspense>

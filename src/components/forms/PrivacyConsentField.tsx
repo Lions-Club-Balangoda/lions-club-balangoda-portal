@@ -43,12 +43,12 @@ export function PrivacyConsentField({
   return (
     <div
       id={noticeId}
-      className="rounded-2xl border border-zinc-200 bg-zinc-50/80 p-4 sm:p-5 dark:border-zinc-700 dark:bg-zinc-800/50 space-y-3"
+      className="border border-[#e2d8cb] border-l-2 border-l-[#b08a4e] bg-[#f8f4ee] p-4 sm:p-5 space-y-3"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+        <h3 className="font-serif text-base font-medium text-[#3e0f16] flex items-center gap-2">
           <svg
-            className="h-4 w-4 text-blue-900 dark:text-amber-400 shrink-0"
+            className="h-4 w-4 text-[#5a1822] shrink-0"
             fill="none"
             viewBox="0 0 24 24"
             strokeWidth="2"
@@ -108,10 +108,10 @@ export function PrivacyConsentField({
             disabled={disabled}
             aria-invalid={Boolean(error)}
             aria-describedby={error ? `${noticeId} ${errorId}` : noticeId}
-            className={`mt-0.5 h-4 w-4 rounded border shrink-0 accent-blue-900 focus:outline-none focus:ring-2 disabled:opacity-50 ${
+            className={`mt-0.5 h-4 w-4 rounded border shrink-0 accent-[#5a1822] focus:outline-none focus:ring-2 disabled:opacity-50 ${
               error
-                ? 'border-red-500 focus:ring-red-300'
-                : 'border-zinc-400 focus:ring-blue-600/30 dark:border-zinc-500'
+                ? 'border-[#5a1822] focus:ring-[#5a1822]/30'
+                : 'border-[#5c5052] focus:ring-[#b08a4e]/40'
             }`}
           />
           <span>

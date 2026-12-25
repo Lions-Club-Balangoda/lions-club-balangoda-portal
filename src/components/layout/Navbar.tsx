@@ -10,13 +10,11 @@ export function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [prevPathname, setPrevPathname] = useState(pathname);
 
-  // Close mobile drawer when route changes
   if (prevPathname !== pathname) {
     setPrevPathname(pathname);
     setIsOpen(false);
   }
 
-  // Handle keyboard navigation: close menu on Escape key press
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && isOpen) {
@@ -29,37 +27,35 @@ export function Navbar() {
   }, [isOpen]);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-zinc-200 bg-white/95 backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/95 transition-colors">
+    <header className="sticky top-0 z-50 w-full bg-[#fffdfa]/95 backdrop-blur-sm border-b border-[#e2d8cb]">
+      <div className="h-[3px] w-full bg-[#5a1822]" aria-hidden="true" />
+
       <nav
         aria-label="Main Navigation"
-        className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 h-16 sm:h-20"
+        className="mx-auto flex max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8 h-[68px] sm:h-[76px]"
       >
-        {/* Brand / Logo */}
-        <div className="flex items-center gap-3">
-          <Link
-            href="/"
-            className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 transition-opacity hover:opacity-90"
-            aria-label="Lions Club of Balangoda - Home"
+        <Link
+          href="/"
+          className="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b08a4e] transition-opacity hover:opacity-85"
+          aria-label="Lions Club of Balangoda - Home"
+        >
+          <span
+            className="flex h-10 w-10 items-center justify-center border border-[#b08a4e] bg-[#5a1822] text-[#f8f4ee] font-serif text-xl font-semibold tracking-tight"
+            aria-hidden="true"
           >
-            <span
-              className="flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full bg-amber-500 font-black text-xl sm:text-2xl text-blue-950 shadow-sm"
-              aria-hidden="true"
-            >
-              🦁
+            L
+          </span>
+          <div className="flex flex-col leading-none">
+            <span className="font-serif text-base sm:text-[18px] font-semibold tracking-[-0.01em] text-[#3e0f16]">
+              Lions Club of Balangoda
             </span>
-            <div className="flex flex-col">
-              <span className="font-extrabold text-sm sm:text-base tracking-tight text-blue-950 dark:text-amber-400">
-                Lions Club of Balangoda
-              </span>
-              <span className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400 -mt-0.5">
-                District 306 • Sri Lanka
-              </span>
-            </div>
-          </Link>
-        </div>
+            <span className="mt-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#5c5052]">
+              District 306 &middot; Sri Lanka
+            </span>
+          </div>
+        </Link>
 
-        {/* Desktop Navigation Links (>= 768px tablet & desktop) */}
-        <div className="hidden md:flex md:items-center md:gap-1 lg:gap-2">
+        <div className="hidden md:flex md:items-center md:gap-5 lg:gap-7">
           {NAV_ITEMS.map((item) => {
             const active = isActiveRoute(pathname, item.href);
             return (
@@ -67,25 +63,22 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`relative px-3 py-2 text-sm font-semibold rounded-md transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 ${
-                  active
-                    ? 'text-blue-900 bg-blue-50 dark:text-amber-300 dark:bg-zinc-900 shadow-sm'
-                    : 'text-zinc-600 hover:text-blue-950 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:text-amber-400 dark:hover:bg-zinc-900'
+                className={`relative py-2 text-[13px] font-semibold uppercase tracking-[0.09em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#b08a4e] ${
+                  active ? 'text-[#5a1822]' : 'text-[#5c5052] hover:text-[#3e0f16]'
                 }`}
               >
                 {item.label}
-                {active && (
-                  <span
-                    className="absolute inset-x-3 -bottom-1 h-0.5 bg-amber-500 rounded-full dark:bg-amber-400"
-                    aria-hidden="true"
-                  />
-                )}
+                <span
+                  className={`absolute inset-x-0 bottom-0 h-[2px] bg-[#b08a4e] transition-transform duration-200 origin-left ${
+                    active ? 'scale-x-100' : 'scale-x-0'
+                  }`}
+                  aria-hidden="true"
+                />
               </Link>
             );
           })}
         </div>
 
-        {/* Mobile / Tablet Menu Button (< 768px) */}
         <div className="flex md:hidden">
           <button
             type="button"
@@ -93,50 +86,29 @@ export function Navbar() {
             aria-expanded={isOpen}
             aria-controls="mobile-navigation-menu"
             aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex items-center justify-center rounded-lg p-2.5 text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 dark:text-zinc-200 dark:hover:bg-zinc-900 transition-colors"
+            className="inline-flex items-center justify-center border border-[#e2d8cb] p-2 text-[#3e0f16] hover:bg-[#f2e8e9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b08a4e] transition-colors"
           >
             <span className="sr-only">Toggle navigation</span>
             {isOpen ? (
-              // Close icon (X)
-              <svg
-                className="h-6 w-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={2}
-                stroke="currentColor"
-                aria-hidden="true"
-              >
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             ) : (
-              // Hamburger icon
-              <svg
-                className="h-6 w-6"
-                fill="none"
-                viewBox="0 0 24 24"
-                strokeWidth={2}
-                stroke="currentColor"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
-                />
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.75} stroke="currentColor" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
               </svg>
             )}
           </button>
         </div>
       </nav>
 
-      {/* Mobile Navigation Drawer (< 768px) */}
       <div
         id="mobile-navigation-menu"
-        className={`md:hidden border-t border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950 transition-all duration-200 ease-in-out ${
-          isOpen ? 'block px-4 pt-3 pb-6 space-y-1 shadow-lg' : 'hidden'
+        className={`md:hidden border-t border-[#e2d8cb] bg-[#fffdfa] ${
+          isOpen ? 'block px-4 pt-3 pb-6' : 'hidden'
         }`}
       >
-        <div className="flex flex-col space-y-1">
+        <div className="flex flex-col divide-y divide-[#e2d8cb]/70">
           {NAV_ITEMS.map((item) => {
             const active = isActiveRoute(pathname, item.href);
             return (
@@ -145,25 +117,19 @@ export function Navbar() {
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
                 onClick={() => setIsOpen(false)}
-                className={`flex items-center justify-between px-3.5 py-2.5 text-base font-semibold rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 ${
-                  active
-                    ? 'text-blue-900 bg-blue-50 border-l-4 border-amber-500 dark:text-amber-300 dark:bg-zinc-900 dark:border-amber-400 pl-3'
-                    : 'text-zinc-700 hover:text-blue-950 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:text-amber-400 dark:hover:bg-zinc-900'
+                className={`flex items-center justify-between py-3 text-sm font-semibold uppercase tracking-[0.09em] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b08a4e] ${
+                  active ? 'text-[#5a1822]' : 'text-[#5c5052] hover:text-[#3e0f16]'
                 }`}
               >
                 <span>{item.label}</span>
-                {active && (
-                  <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                    Active
-                  </span>
-                )}
+                {active && <span className="h-1.5 w-1.5 bg-[#b08a4e]" aria-hidden="true" />}
               </Link>
             );
           })}
         </div>
-        <div className="pt-4 mt-2 border-t border-zinc-100 dark:border-zinc-800/80 text-xs text-zinc-500 dark:text-zinc-400 px-3.5">
-          <span>Lions Clubs International District 306</span>
-        </div>
+        <p className="mt-4 pt-3 border-t border-[#e2d8cb] text-[11px] uppercase tracking-[0.14em] text-[#5c5052]">
+          Lions Clubs International &middot; District 306
+        </p>
       </div>
     </header>
   );

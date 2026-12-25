@@ -5,89 +5,55 @@ export function MissionVisionSection() {
   return (
     <section
       aria-labelledby="mission-vision-heading"
-      className="py-16 sm:py-20 bg-zinc-50 dark:bg-zinc-950 border-b border-zinc-200 dark:border-zinc-800 transition-colors"
+      className="py-20 sm:py-28 bg-[#f8f4ee] border-b border-[#e2d8cb]"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <p className="text-xs sm:text-sm font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-            Our Purpose & Compass
+        <div className="max-w-2xl mb-14">
+          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#b08a4e]">
+            Purpose &amp; Compass
           </p>
           <h2
             id="mission-vision-heading"
-            className="mt-2 text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white tracking-tight"
+            className="mt-2 font-serif text-3xl sm:text-4xl font-medium text-[#3e0f16] tracking-[-0.015em]"
           >
-            Mission & Vision
+            Mission &amp; Vision
           </h2>
-          <p className="mt-3 text-sm sm:text-base text-zinc-600 dark:text-zinc-400">
-            Guided by over a century of global Lions service and grounded in the immediate
-            humanitarian priorities of Balangoda.
-          </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 items-stretch">
-          {/* Mission Card */}
-          <div className="flex flex-col justify-between rounded-2xl bg-white dark:bg-zinc-900 p-8 sm:p-10 shadow-sm border border-zinc-200 dark:border-zinc-800 transition-all hover:shadow-md">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-16">
+          <div className="flex flex-col justify-between border-t-2 border-[#5a1822] pt-8">
             <div>
-              <div className="flex items-center gap-3 mb-6">
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-950 text-amber-400 text-2xl shadow-sm">
-                  🎯
-                </span>
-                <div>
-                  <h3 className="text-xl font-bold text-zinc-900 dark:text-white">Our Mission</h3>
-                  <p className="text-xs font-semibold text-blue-900 dark:text-blue-400">
-                    Empowerment Through Service
-                  </p>
-                </div>
-              </div>
-
-              <blockquote className="text-base sm:text-lg text-zinc-700 dark:text-zinc-300 leading-relaxed italic border-l-4 border-amber-500 pl-4 py-1">
-                &quot;{CLUB_MISSION_VISION.mission}&quot;
-              </blockquote>
-
-              <p className="mt-6 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                We bridge the gap between community need and direct humanitarian action by
-                mobilizing local volunteers, medical professionals, and educators to solve pressing
-                grassroots challenges.
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#5a1822]">
+                Our Mission
               </p>
-            </div>
-
-            <div className="mt-8 pt-6 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 font-medium">
-              <span>District 306 Sri Lanka</span>
-              <span className="font-bold text-amber-600 dark:text-amber-400">#WeServe</span>
+              <h3 className="mt-2 font-serif text-2xl font-medium text-[#1f1a1b]">
+                Empowerment Through Service
+              </h3>
+              <blockquote className="mt-6 font-serif text-lg sm:text-xl italic text-[#3e0f16] leading-relaxed border-l-2 border-[#b08a4e] pl-5">
+                &ldquo;{CLUB_MISSION_VISION.mission}&rdquo;
+              </blockquote>
+              <p className="mt-6 text-sm text-[#5c5052] leading-relaxed">
+                We mobilize local volunteers, medical professionals, and educators to respond to
+                practical grassroots needs with transparency and care.
+              </p>
             </div>
           </div>
 
-          {/* Vision Card */}
-          <div className="flex flex-col justify-between rounded-2xl bg-white dark:bg-zinc-900 p-8 sm:p-10 shadow-sm border border-zinc-200 dark:border-zinc-800 transition-all hover:shadow-md">
+          <div className="flex flex-col justify-between border-t-2 border-[#b08a4e] pt-8">
             <div>
-              <div className="flex items-center gap-3 mb-6">
-                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-500 text-blue-950 text-2xl shadow-sm">
-                  🌟
-                </span>
-                <div>
-                  <h3 className="text-xl font-bold text-zinc-900 dark:text-white">Our Vision</h3>
-                  <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">
-                    Enduring Community Impact
-                  </p>
-                </div>
-              </div>
-
-              <blockquote className="text-base sm:text-lg text-zinc-700 dark:text-zinc-300 leading-relaxed italic border-l-4 border-blue-900 dark:border-blue-500 pl-4 py-1">
-                &quot;{CLUB_MISSION_VISION.vision}&quot;
-              </blockquote>
-
-              <p className="mt-6 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-                We envision a resilient, healthy, and educated Balangoda where no child lacks
-                learning supplies, no elder suffers from untreated eyesight failure, and our natural
-                ecosystems flourish sustainably.
+              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#5a1822]">
+                Our Vision
               </p>
-            </div>
-
-            <div className="mt-8 pt-6 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 font-medium">
-              <span>Lions Clubs International</span>
-              <span className="font-bold text-blue-900 dark:text-blue-400">
-                Global Humanitarian Network
-              </span>
+              <h3 className="mt-2 font-serif text-2xl font-medium text-[#1f1a1b]">
+                Enduring Community Impact
+              </h3>
+              <blockquote className="mt-6 font-serif text-lg sm:text-xl italic text-[#3e0f16] leading-relaxed border-l-2 border-[#5a1822] pl-5">
+                &ldquo;{CLUB_MISSION_VISION.vision}&rdquo;
+              </blockquote>
+              <p className="mt-6 text-sm text-[#5c5052] leading-relaxed">
+                We envision a resilient, healthy, and educated Balangoda where elders receive
+                dignified care, students are equipped to learn, and our hills remain green.
+              </p>
             </div>
           </div>
         </div>
