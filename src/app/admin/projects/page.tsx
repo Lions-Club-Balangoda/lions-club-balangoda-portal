@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { UserRole } from '../../../types/rbac';
-import type { ProjectItem, ContentStatus } from '../../../types/project';
+import type { Project, ContentStatus } from '../../../types/project';
 import { AdminSidebar } from '../../../components/admin/AdminSidebar';
 import { AdminHeader } from '../../../components/admin/AdminHeader';
 import { PlusIcon } from '../../../components/admin/AdminIcons';
@@ -31,7 +31,7 @@ export default function AdminProjectsListPage() {
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
-  const [projects, setProjects] = useState<ProjectItem[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [isLoadingProjects, setIsLoadingProjects] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -40,7 +40,7 @@ export default function AdminProjectsListPage() {
   const [sortBy, setSortBy] = useState<SortOption>('date-desc');
 
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<ProjectItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Project | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -99,7 +99,33 @@ export default function AdminProjectsListPage() {
 
   useEffect(() => {
     if (!currentUser) return;
-    void fetchProjects();
+    let ignore = false;
+
+    async function loadInitialProjects() {
+      try {
+        const res = await fetch('/api/admin/projects');
+        if (!res.ok) {
+          throw new Error('Failed to load projects');
+        }
+        const data = await res.json();
+        if (!ignore && data.success && Array.isArray(data.data)) {
+          setProjects(data.data);
+        }
+      } catch {
+        if (!ignore) {
+          setLoadError('Could not load project records. Please check server connection.');
+        }
+      } finally {
+        if (!ignore) {
+          setIsLoadingProjects(false);
+        }
+      }
+    }
+
+    void loadInitialProjects();
+    return () => {
+      ignore = true;
+    };
   }, [currentUser]);
 
   const filteredAndSorted = useMemo(() => {
@@ -127,7 +153,7 @@ export default function AdminProjectsListPage() {
     });
   }, [projects, statusFilter, searchQuery, sortBy]);
 
-  const handleTogglePublish = async (project: ProjectItem) => {
+  const handleTogglePublish = async (project: Project) => {
     const nextStatus: ContentStatus = project.status === 'PUBLISHED' ? 'DRAFT' : 'PUBLISHED';
     setBusyId(project.id);
     try {
@@ -190,15 +216,17 @@ export default function AdminProjectsListPage() {
   return (
     <div className="min-h-screen bg-slate-50 flex">
       <AdminSidebar
-        userRole={currentUser.role}
-        isOpen={isMobileNavOpen}
-        onClose={() => setIsMobileNavOpen(false)}
+        role={currentUser.role}
+        currentPath="/admin/projects"
+        isMobileOpen={isMobileNavOpen}
+        onCloseMobile={() => setIsMobileNavOpen(false)}
       />
 
       <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
         <AdminHeader
           user={currentUser}
-          onMenuToggle={() => setIsMobileNavOpen(true)}
+          pageTitle="Projects"
+          onToggleMobile={() => setIsMobileNavOpen(true)}
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
@@ -363,9 +391,9 @@ export default function AdminProjectsListPage() {
             <h2 className="text-lg font-bold text-slate-900">Confirm Project Deletion</h2>
             <p className="mt-2 text-sm text-slate-600">
               Are you sure you want to permanently delete{' '}
-              <span className="font-semibold text-slate-900">&quot;{deleteTarget.title}&quot;</span>?
-              This will also remove its project gallery links and impact metrics. This action cannot
-              be undone.
+              <span className="font-semibold text-slate-900">&quot;{deleteTarget.title}&quot;</span>
+              ? This will also remove its project gallery links and impact metrics. This action
+              cannot be undone.
             </p>
             {deleteError && (
               <div className="mt-3 rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-800">

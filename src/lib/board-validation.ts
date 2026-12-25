@@ -52,8 +52,7 @@ export function validateBoardMemberCreateInput(rawBody: unknown): BoardMemberVal
     errors.lionTitle = 'Lion title must not exceed 50 characters.';
   }
 
-  const bio =
-    typeof body.bio === 'string' && body.bio.trim() ? sanitizeMemberText(body.bio) : null;
+  const bio = typeof body.bio === 'string' && body.bio.trim() ? sanitizeMemberText(body.bio) : null;
   if (bio && bio.length > 2000) {
     errors.bio = 'Bio must not exceed 2000 characters.';
   }

@@ -66,7 +66,9 @@ export async function POST(request: Request | NextRequest) {
       );
     }
 
-    const created = createBoardMember(validation.sanitizedData as unknown as CreateBoardMemberInput);
+    const created = createBoardMember(
+      validation.sanitizedData as unknown as CreateBoardMemberInput
+    );
 
     return NextResponse.json(
       {

@@ -36,7 +36,9 @@ test('Board CMS API & Validation Suite', async (t) => {
   let createdMemberId = null;
 
   await t.test('AC5: Unauthenticated calls are rejected with 401', async () => {
-    const getRes = await listBoard(makeAuthRequest('http://localhost/api/admin/board', 'GET', null));
+    const getRes = await listBoard(
+      makeAuthRequest('http://localhost/api/admin/board', 'GET', null)
+    );
     assert.equal(getRes.status, 401);
 
     const postRes = await createBoard(
@@ -88,36 +90,39 @@ test('Board CMS API & Validation Suite', async (t) => {
     assert.ok(updateInvalid.errors.contactEmail);
   });
 
-  await t.test('AC1 & AC3 & AC4: Authorised user can add member, appears on public board without exposing email', async () => {
-    const res = await createBoard(
-      makeAuthRequest('http://localhost/api/admin/board', 'POST', 'EDITOR', {
-        fullName: 'Ahnaf Test Officer',
-        designation: 'Club Treasurer',
-        termId: '2026-2027',
-        lionTitle: 'Lion',
-        bio: 'Serving the community.',
-        profileImageUrl: '/uploads/board-test.jpg',
-        contactEmail: 'private-officer@lionsbalangoda.org',
-        displayOrder: 3,
-        status: 'ACTIVE',
-      })
-    );
-    assert.equal(res.status, 201);
-    const json = await res.json();
-    assert.equal(json.success, true);
-    assert.ok(json.data.memberId);
-    createdMemberId = json.data.memberId;
+  await t.test(
+    'AC1 & AC3 & AC4: Authorised user can add member, appears on public board without exposing email',
+    async () => {
+      const res = await createBoard(
+        makeAuthRequest('http://localhost/api/admin/board', 'POST', 'EDITOR', {
+          fullName: 'Ahnaf Test Officer',
+          designation: 'Club Treasurer',
+          termId: '2026-2027',
+          lionTitle: 'Lion',
+          bio: 'Serving the community.',
+          profileImageUrl: '/uploads/board-test.jpg',
+          contactEmail: 'private-officer@lionsbalangoda.org',
+          displayOrder: 3,
+          status: 'ACTIVE',
+        })
+      );
+      assert.equal(res.status, 201);
+      const json = await res.json();
+      assert.equal(json.success, true);
+      assert.ok(json.data.memberId);
+      createdMemberId = json.data.memberId;
 
-    // Appears in public active members & year filter
-    const publicMembers = getAllActiveBoardMembers();
-    const found = publicMembers.find((m) => m.memberId === createdMemberId);
-    assert.ok(found, 'Created member should appear in getAllActiveBoardMembers');
-    assert.equal(found.contactEmail, null, 'contactEmail must not be exposed publicly');
+      // Appears in public active members & year filter
+      const publicMembers = getAllActiveBoardMembers();
+      const found = publicMembers.find((m) => m.memberId === createdMemberId);
+      assert.ok(found, 'Created member should appear in getAllActiveBoardMembers');
+      assert.equal(found.contactEmail, null, 'contactEmail must not be exposed publicly');
 
-    const directory = getBoardDirectoryData('2026-2027');
-    assert.equal(directory.selectedTerm?.termId, '2026-2027');
-    assert.ok(directory.members.some((m) => m.memberId === createdMemberId));
-  });
+      const directory = getBoardDirectoryData('2026-2027');
+      assert.equal(directory.selectedTerm?.termId, '2026-2027');
+      assert.ok(directory.members.some((m) => m.memberId === createdMemberId));
+    }
+  );
 
   await t.test('AC1: Authorised user can edit member', async () => {
     assert.ok(createdMemberId);

@@ -447,10 +447,7 @@ export function getAllBoardMembersForAdmin(customDb?: DatabaseSync): ExecutiveMe
 /**
  * Retrieves a single executive board member by ID.
  */
-export function getBoardMemberById(
-  id: string,
-  customDb?: DatabaseSync
-): ExecutiveMember | null {
+export function getBoardMemberById(id: string, customDb?: DatabaseSync): ExecutiveMember | null {
   const db = customDb || getDatabase();
   const rows = query<RawExecutiveMemberRow>(
     `SELECT

@@ -128,7 +128,34 @@ export default function AdminBoardPage() {
 
   useEffect(() => {
     if (!currentUser) return;
-    void fetchBoardData();
+    let ignore = false;
+
+    async function loadInitialBoardData() {
+      try {
+        const res = await fetch('/api/admin/board');
+        if (!res.ok) {
+          throw new Error('Failed to load board records');
+        }
+        const data = await res.json();
+        if (!ignore && data.success) {
+          setMembers(Array.isArray(data.data) ? data.data : []);
+          setTerms(Array.isArray(data.terms) ? data.terms : []);
+        }
+      } catch {
+        if (!ignore) {
+          setLoadError('Could not load executive board records. Please try again.');
+        }
+      } finally {
+        if (!ignore) {
+          setIsLoadingData(false);
+        }
+      }
+    }
+
+    void loadInitialBoardData();
+    return () => {
+      ignore = true;
+    };
   }, [currentUser]);
 
   const filteredMembers = useMemo(() => {
@@ -202,7 +229,10 @@ export default function AdminBoardPage() {
       if (!res.ok || !data.success) {
         setPhotoUploadError(data.error || 'Photo upload failed.');
       } else {
-        setFormState((prev) => ({ ...prev, profileImageUrl: data.secureUrl || data.data?.secureUrl || '' }));
+        setFormState((prev) => ({
+          ...prev,
+          profileImageUrl: data.secureUrl || data.data?.secureUrl || '',
+        }));
       }
     } catch {
       setPhotoUploadError('Network error while uploading photo.');
@@ -300,15 +330,17 @@ export default function AdminBoardPage() {
   return (
     <div className="min-h-screen bg-slate-50 flex">
       <AdminSidebar
-        userRole={currentUser.role}
-        isOpen={isMobileNavOpen}
-        onClose={() => setIsMobileNavOpen(false)}
+        role={currentUser.role}
+        currentPath="/admin/board"
+        isMobileOpen={isMobileNavOpen}
+        onCloseMobile={() => setIsMobileNavOpen(false)}
       />
 
       <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
         <AdminHeader
           user={currentUser}
-          onMenuToggle={() => setIsMobileNavOpen(true)}
+          pageTitle="Executive Board"
+          onToggleMobile={() => setIsMobileNavOpen(true)}
         />
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
@@ -576,9 +608,7 @@ export default function AdminBoardPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Status
-                  </label>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">Status</label>
                   <select
                     value={formState.status}
                     onChange={(e) =>
@@ -593,9 +623,7 @@ export default function AdminBoardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Bio
-                </label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Bio</label>
                 <textarea
                   rows={3}
                   value={formState.bio}
