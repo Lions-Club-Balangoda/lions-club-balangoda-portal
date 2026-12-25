@@ -12,7 +12,7 @@ import { createSafeErrorResponse } from '../../../lib/security/safe-error.ts';
  * 3. Supports keyword search (?q=) and type filtering (?type=).
  * 4. Pinned announcements are ordered first, followed by newest published articles.
  */
-export async function GET(request?: Request | NextRequest) {
+export async function GET(request: Request | NextRequest) {
   try {
     let query = '';
     let newsType = 'ALL';

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
 import type { UserRole } from '../../../../types/rbac';
@@ -17,7 +17,7 @@ interface AuthSessionUser {
   role: UserRole;
 }
 
-export default function AdminNewsDetailPage() {
+function AdminNewsDetailContent() {
   const router = useRouter();
   const params = useParams();
   const newsId = typeof params?.id === 'string' ? params.id : '';
@@ -105,11 +105,12 @@ export default function AdminNewsDetailPage() {
 
   const handleSignOut = async () => {
     try {
-      await fetch('/api/admin/auth/logout', { method: 'POST' });
+      const res = await fetch('/api/admin/auth/logout', { method: 'POST' });
+      if (!res.ok) return;
+      router.push('/');
     } catch {
-      // ignore
+      // Do not redirect on failed server-side logout
     }
-    router.push('/admin/login');
   };
 
   // Confirm Delete
@@ -162,10 +163,15 @@ export default function AdminNewsDetailPage() {
 
   if (isLoadingAuth) {
     return (
-      <div data-testid="admin-auth-loading" className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950">
+      <div
+        data-testid="admin-auth-loading"
+        className="min-h-screen flex items-center justify-center bg-zinc-50 dark:bg-zinc-950"
+      >
         <div className="flex flex-col items-center gap-3">
           <div className="h-10 w-10 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
-          <p className="text-sm font-semibold text-zinc-600 dark:text-zinc-400">Verifying officer session...</p>
+          <p className="text-sm font-semibold text-zinc-600 dark:text-zinc-400">
+            Verifying officer session...
+          </p>
         </div>
       </div>
     );
@@ -206,7 +212,10 @@ export default function AdminNewsDetailPage() {
                 </Link>
               </li>
               <li>/</li>
-              <li className="text-zinc-900 dark:text-white font-bold truncate max-w-xs" aria-current="page">
+              <li
+                className="text-zinc-900 dark:text-white font-bold truncate max-w-xs"
+                aria-current="page"
+              >
                 {newsItem?.title || 'Article Detail'}
               </li>
             </ol>
@@ -319,8 +328,8 @@ export default function AdminNewsDetailPage() {
                       {newsItem.newsType === 'PRESS_RELEASE'
                         ? 'Press Release'
                         : newsItem.newsType === 'ANNOUNCEMENT'
-                        ? 'Announcement'
-                        : 'News Article'}
+                          ? 'Announcement'
+                          : 'News Article'}
                     </span>
 
                     {newsItem.status === 'PUBLISHED' ? (
@@ -401,5 +410,13 @@ export default function AdminNewsDetailPage() {
         }}
       />
     </div>
+  );
+}
+
+export default function AdminNewsDetailPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-zinc-50 dark:bg-zinc-950" />}>
+      <AdminNewsDetailContent />
+    </Suspense>
   );
 }

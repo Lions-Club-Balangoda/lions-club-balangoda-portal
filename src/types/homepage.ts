@@ -1,5 +1,5 @@
 /**
- * Type definitions for Homepage Content (LBW-31, FR-01)
+ * Type definitions for Homepage Content (LBW-31, LBW-57, FR-01)
  */
 
 export interface ServicePillar {
@@ -27,6 +27,9 @@ export interface ClubHistory {
   keyCommitments: string[];
 }
 
+/**
+ * Legacy/compatibility homepage metric type preserved for Phase 1 components.
+ */
 export interface ImpactMetric {
   key: string;
   label: string;
@@ -34,4 +37,49 @@ export interface ImpactMetric {
   formattedValue: string;
   description: string;
   iconName: string;
+}
+
+/**
+ * Full database record representation for impact_statistics (repository/internal use).
+ */
+export interface StoredImpactStatistic {
+  statId: string;
+  metricKey: string;
+  label: string;
+  metricValue: number;
+  prefix: string | null;
+  suffix: string | null;
+  iconName: string | null;
+  displayOrder: number;
+  isActive: boolean;
+  isVerified: boolean;
+  sourceReference: string | null;
+  reportingPeriod: string | null;
+  updatedBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/**
+ * Verifiable origin metadata for a published club impact statistic.
+ */
+export interface ImpactStatisticProvenance {
+  sourceReference: string;
+  reportingPeriod: string | null;
+}
+
+/**
+ * Public-facing verified impact statistic exposed to the homepage.
+ * Excludes internal database IDs, editor user IDs, and internal audit timestamps.
+ */
+export interface VerifiedImpactStatistic {
+  key: string;
+  label: string;
+  value: number;
+  prefix: string | null;
+  suffix: string | null;
+  formattedValue: string;
+  iconName: string | null;
+  displayOrder: number;
+  provenance: ImpactStatisticProvenance;
 }

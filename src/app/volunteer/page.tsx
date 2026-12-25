@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { VOLUNTEER_AREAS_OF_INTEREST } from '../../types/volunteer.ts';
 import { PRIVACY_CONSENT_ERROR_MESSAGE } from '../../lib/privacy.ts';
 import { PrivacyConsentField } from '../../components/forms/PrivacyConsentField.tsx';
+import { HoneypotField } from '../../components/forms/HoneypotField';
 
 function VolunteerRegistrationForm() {
   const [fullName, setFullName] = useState('');
@@ -13,6 +14,7 @@ function VolunteerRegistrationForm() {
   const [areaOfInterest, setAreaOfInterest] = useState<string>(VOLUNTEER_AREAS_OF_INTEREST[0]);
   const [motivationStatement, setMotivationStatement] = useState('');
   const [privacyConsent, setPrivacyConsent] = useState(false);
+  const [website, setWebsite] = useState('');
 
   const [isLoading, setIsLoading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -62,6 +64,7 @@ function VolunteerRegistrationForm() {
           areaOfInterest,
           motivationStatement: motivationStatement.trim(),
           privacyConsent,
+          website,
         }),
       });
 
@@ -71,7 +74,9 @@ function VolunteerRegistrationForm() {
         if (data.errors) {
           setFieldErrors(data.errors);
         } else {
-          setGeneralError(data.message || 'Unable to submit application. Please verify your entries.');
+          setGeneralError(
+            data.message || 'Unable to submit application. Please verify your entries.'
+          );
         }
         setIsLoading(false);
         return;
@@ -82,7 +87,9 @@ function VolunteerRegistrationForm() {
       setSuccessMessage(data.message);
       setReferenceId(data.applicationId || null);
     } catch {
-      setGeneralError('Network connection issue. Please check your internet connection and try again.');
+      setGeneralError(
+        'Network connection issue. Please check your internet connection and try again.'
+      );
     } finally {
       setIsLoading(false);
     }
@@ -95,6 +102,7 @@ function VolunteerRegistrationForm() {
     setAreaOfInterest(VOLUNTEER_AREAS_OF_INTEREST[0]);
     setMotivationStatement('');
     setPrivacyConsent(false);
+    setWebsite('');
     setFieldErrors({});
     setGeneralError(null);
     setIsSuccess(false);
@@ -106,7 +114,13 @@ function VolunteerRegistrationForm() {
     return (
       <div className="w-full max-w-2xl rounded-3xl bg-white p-8 md:p-12 shadow-xl border border-zinc-100 dark:bg-zinc-900 dark:border-zinc-800 text-center animate-fade-in">
         <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
-          <svg className="h-10 w-10" fill="none" viewBox="0 0 24 24" strokeWidth="2.5" stroke="currentColor">
+          <svg
+            className="h-10 w-10"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth="2.5"
+            stroke="currentColor"
+          >
             <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
           </svg>
         </div>
@@ -154,11 +168,12 @@ function VolunteerRegistrationForm() {
         <span className="inline-block rounded-full bg-blue-50 px-3.5 py-1 text-xs font-bold text-blue-900 dark:bg-blue-950 dark:text-amber-300 mb-2">
           Public Volunteer Intake • Balangoda
         </span>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white tracking-tight">
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white tracking-tight">
           Volunteer Registration Form
-        </h2>
+        </h1>
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-          Fill in your details below to join our humanitarian initiatives. Our club officers will reach out to you with upcoming service camps and activities.
+          Fill in your details below to join our humanitarian initiatives. Our club officers will
+          reach out to you with upcoming service camps and activities.
         </p>
       </div>
 
@@ -326,6 +341,9 @@ function VolunteerRegistrationForm() {
           />
         </div>
 
+        {/* Accessible Honeypot Trap (LBW-53) */}
+        <HoneypotField value={website} onChange={setWebsite} id="volunteer-website" />
+
         {/* Privacy Notice & Required Consent (LBW-64, SEC-01) */}
         <PrivacyConsentField
           idPrefix="volunteer"
@@ -368,7 +386,9 @@ function VolunteerRegistrationForm() {
 export default function VolunteerPage() {
   return (
     <div className="min-h-screen bg-zinc-50 py-12 px-4 sm:px-6 lg:px-8 dark:bg-zinc-950 flex flex-col items-center">
-      <Suspense fallback={<div className="h-96 w-full max-w-2xl bg-white rounded-3xl animate-pulse" />}>
+      <Suspense
+        fallback={<div className="h-96 w-full max-w-2xl bg-white rounded-3xl animate-pulse" />}
+      >
         <VolunteerRegistrationForm />
       </Suspense>
     </div>

@@ -7,7 +7,7 @@ let instance: DatabaseSync | null = null;
 /**
  * Initializes the database tables matching 001_initial_schema.sql
  */
-function initSchema(db: DatabaseSync) {
+export function initSchema(db: DatabaseSync) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
       user_id TEXT PRIMARY KEY,
@@ -21,6 +21,19 @@ function initSchema(db: DatabaseSync) {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+
+    CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      token_id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      expires_at TEXT NOT NULL,
+      used_at TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_pwd_reset_user ON password_reset_tokens(user_id, expires_at);
+    CREATE INDEX IF NOT EXISTS idx_pwd_reset_lookup ON password_reset_tokens(token_hash, expires_at, used_at);
 
     CREATE TABLE IF NOT EXISTS media_assets (
       asset_id TEXT PRIMARY KEY,
@@ -166,6 +179,72 @@ function initSchema(db: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS idx_volunteers_email ON volunteer_applications(email);
     CREATE INDEX IF NOT EXISTS idx_volunteers_submitted ON volunteer_applications(submitted_at DESC);
     CREATE INDEX IF NOT EXISTS idx_volunteers_status ON volunteer_applications(status);
+
+    CREATE TABLE IF NOT EXISTS general_inquiries (
+      inquiry_id TEXT PRIMARY KEY,
+      sender_name TEXT NOT NULL,
+      sender_email TEXT NOT NULL,
+      contact_number TEXT,
+      organization_name TEXT,
+      inquiry_type TEXT NOT NULL DEFAULT 'GENERAL' CHECK (
+        inquiry_type IN ('GENERAL', 'SPONSORSHIP', 'PARTNERSHIP', 'DONATION', 'FEEDBACK')
+      ),
+      subject TEXT NOT NULL,
+      message_content TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'NEW' CHECK (
+        status IN ('NEW', 'IN_PROGRESS', 'RESOLVED', 'SPAM')
+      ),
+      internal_notes TEXT,
+      assigned_to TEXT,
+      resolved_at TEXT,
+      submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (assigned_to) REFERENCES users(user_id) ON DELETE SET NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_inquiries_status_date ON general_inquiries(status, submitted_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_inquiries_type_status ON general_inquiries(inquiry_type, status);
+    CREATE INDEX IF NOT EXISTS idx_inquiries_email ON general_inquiries(sender_email);
+
+    CREATE TABLE IF NOT EXISTS impact_statistics (
+      stat_id TEXT PRIMARY KEY,
+      metric_key TEXT NOT NULL UNIQUE,
+      label TEXT NOT NULL,
+      metric_value INTEGER NOT NULL DEFAULT 0 CHECK (
+        typeof(metric_value) = 'integer' AND metric_value >= 0
+      ),
+      prefix TEXT,
+      suffix TEXT,
+      icon_name TEXT,
+      display_order INTEGER NOT NULL DEFAULT 0,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      is_verified INTEGER NOT NULL DEFAULT 0,
+      source_reference TEXT,
+      reporting_period TEXT,
+      updated_by TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (updated_by) REFERENCES users(user_id) ON DELETE SET NULL
+    );
+  `);
+
+  // Non-destructive additive column check for existing SQLite databases created prior to provenance fields
+  const impactCols = db.prepare('PRAGMA table_info(impact_statistics)').all() as { name: string }[];
+  const existingImpactColNames = new Set(impactCols.map((c) => c.name));
+
+  if (!existingImpactColNames.has('is_verified')) {
+    db.exec('ALTER TABLE impact_statistics ADD COLUMN is_verified INTEGER NOT NULL DEFAULT 0;');
+  }
+  if (!existingImpactColNames.has('source_reference')) {
+    db.exec('ALTER TABLE impact_statistics ADD COLUMN source_reference TEXT;');
+  }
+  if (!existingImpactColNames.has('reporting_period')) {
+    db.exec('ALTER TABLE impact_statistics ADD COLUMN reporting_period TEXT;');
+  }
+
+  db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_impact_stats_order ON impact_statistics(is_active, display_order ASC);
+    CREATE INDEX IF NOT EXISTS idx_impact_stats_verified_order ON impact_statistics(is_active, is_verified, display_order ASC);
   `);
 
   // Safe idempotent migration for existing SQLite databases created prior to LBW-64

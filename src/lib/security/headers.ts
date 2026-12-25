@@ -20,7 +20,10 @@ export interface SecurityHeaderItem {
  * strictly blocking framing, object injection, and unauthorized remote scripts.
  */
 export function buildContentSecurityPolicy(): string {
-  const isProduction = process.env.NODE_ENV === 'production';
+  const isHttpsEnforced =
+    process.env.NODE_ENV === 'production' ||
+    process.env.APP_ENV === 'staging' ||
+    process.env.ENFORCE_HTTPS === 'true';
 
   const directives: Record<string, string[]> = {
     'default-src': ["'self'"],
@@ -41,7 +44,7 @@ export function buildContentSecurityPolicy(): string {
     'form-action': ["'self'"],
   };
 
-  if (isProduction) {
+  if (isHttpsEnforced) {
     directives['upgrade-insecure-requests'] = [];
   }
 
@@ -58,7 +61,9 @@ export function getSecurityHeaders(options: { isProduction?: boolean } = {}): Se
   const isProd =
     options.isProduction !== undefined
       ? options.isProduction
-      : process.env.NODE_ENV === 'production';
+      : process.env.NODE_ENV === 'production' ||
+        process.env.APP_ENV === 'staging' ||
+        process.env.ENFORCE_HTTPS === 'true';
 
   const headers: SecurityHeaderItem[] = [
     {

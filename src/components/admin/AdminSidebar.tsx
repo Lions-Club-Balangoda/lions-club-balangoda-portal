@@ -98,7 +98,9 @@ export function AdminSidebar({
               >
                 <span
                   className={`mt-0.5 flex-shrink-0 ${
-                    isActive ? 'text-amber-400 dark:text-amber-300' : 'text-zinc-400 dark:text-zinc-500'
+                    isActive
+                      ? 'text-amber-400 dark:text-amber-300'
+                      : 'text-zinc-400 dark:text-zinc-500'
                   }`}
                   aria-hidden="true"
                 >
@@ -175,4 +177,3 @@ export function AdminSidebar({
     </>
   );
 }
-

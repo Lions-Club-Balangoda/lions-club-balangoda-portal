@@ -19,9 +19,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import {
-  validateVolunteerInput,
-} from '../src/lib/volunteers-validation.ts';
+import { validateVolunteerInput } from '../src/lib/volunteers-validation.ts';
 
 import {
   saveVolunteerApplication,
@@ -323,7 +321,10 @@ describe('Prospective Volunteer Registration Test Suite [LBW-51]', () => {
 
       assert.ok(content.includes('PrivacyConsentField'), 'Must render PrivacyConsentField component');
       assert.ok(content.includes('privacyConsent'), 'Must bind privacyConsent state');
-      assert.ok(content.includes('role="alert"'), 'Errors must declare role=alert for screen readers');
+      assert.ok(
+        content.includes('role="alert"'),
+        'Errors must declare role=alert for screen readers'
+      );
       assert.ok(content.includes('isSuccess'), 'Must include success confirmation state');
     });
   });

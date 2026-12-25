@@ -8,6 +8,7 @@ import type {
   ServicePillar,
   ContentStatus,
   ProjectImpactMetric,
+  ProjectGalleryImage,
 } from '../../types/project';
 import { SERVICE_PILLAR_LABELS } from '../../lib/projects';
 import { RichTextEditor } from './RichTextEditor';
@@ -54,6 +55,7 @@ export function ProjectForm({
   mode,
   initialData,
   projectId,
+  currentUser,
   onSuccessRedirect = '/admin',
 }: ProjectFormProps) {
   const router = useRouter();
@@ -100,6 +102,51 @@ export function ProjectForm({
     };
   }, []);
 
+  interface EditableGalleryItem {
+    id?: string;
+    imageUrl: string;
+    caption: string;
+    displayOrder: number;
+    assetId?: string | null;
+  }
+
+  function uploadFileWithProgress(
+    formData: FormData,
+    onProgress: (percent: number) => void
+  ): Promise<{
+    ok: boolean;
+    data: {
+      success?: boolean;
+      secureUrl?: string;
+      error?: string;
+      data?: { secureUrl?: string; assetId?: string };
+    } | null;
+  }> {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/media/upload');
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable && event.total > 0) {
+          onProgress(Math.round((event.loaded / event.total) * 100));
+        }
+      };
+      xhr.onload = () => {
+        let parsed = null;
+        try {
+          parsed = JSON.parse(xhr.responseText);
+        } catch {
+          parsed = null;
+        }
+        resolve({
+          ok: xhr.status >= 200 && xhr.status < 300,
+          data: parsed,
+        });
+      };
+      xhr.onerror = () => reject(new Error('Network error occurred during upload.'));
+      xhr.send(formData);
+    });
+  }
+
   // Impact Metrics
   const [impactMetrics, setImpactMetrics] = useState<ProjectImpactMetric[]>(
     initialData?.impactMetrics && Array.isArray(initialData.impactMetrics)
@@ -115,6 +162,37 @@ export function ProjectForm({
   // Submission & UI States
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [coverUploadProgress, setCoverUploadProgress] = useState<number | null>(null);
+  const [galleryItems, setGalleryItems] = useState<EditableGalleryItem[]>(() => {
+    if (initialData?.gallery && Array.isArray(initialData.gallery)) {
+      return initialData.gallery.map((g: ProjectGalleryImage, idx: number) => ({
+        id: g.id,
+        imageUrl: g.imageUrl,
+        caption: g.caption || '',
+        displayOrder: typeof g.displayOrder === 'number' ? g.displayOrder : idx,
+        assetId: null,
+      }));
+    }
+    if (initialData?.photos && Array.isArray(initialData.photos)) {
+      return initialData.photos
+        .filter((p): p is string => typeof p === 'string' && p.trim().length > 0)
+        .map((url, idx) => ({
+          imageUrl: url.trim(),
+          caption: '',
+          displayOrder: idx,
+          assetId: null,
+        }));
+    }
+    return [];
+  });
+  const [isUploadingGallery, setIsUploadingGallery] = useState(false);
+  const [galleryUploadProgress, setGalleryUploadProgress] = useState<number | null>(null);
+  const [pendingRemoval, setPendingRemoval] = useState<
+    { kind: 'cover' } | { kind: 'gallery'; index: number } | null
+  >(null);
+  const [isDeletingAsset, setIsDeletingAsset] = useState(false);
+  const [sessionUploadedAssetIds, setSessionUploadedAssetIds] = useState<string[]>([]);
+  const [pendingSavedRemovals, setPendingSavedRemovals] = useState<string[]>([]);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -185,19 +263,18 @@ export function ProjectForm({
     setPreviewLoadError(false);
 
     setIsUploadingImage(true);
+    setCoverUploadProgress(0);
     try {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('folder', 'lions-balangoda/projects');
       formData.append('altText', title.trim() || 'Project Cover Image');
 
-      const res = await fetch('/api/media/upload', {
-        method: 'POST',
-        body: formData,
+      const { ok, data } = await uploadFileWithProgress(formData, (pct) => {
+        setCoverUploadProgress(pct);
       });
 
-      const data = await res.json().catch(() => null);
-      if (res.ok && data?.success) {
+      if (ok && data?.success) {
         const uploadedUrl = data.secureUrl || data.data?.secureUrl;
         const uploadedAssetId =
           typeof data.data?.assetId === 'string' && data.data.assetId.trim()
@@ -206,6 +283,9 @@ export function ProjectForm({
         if (uploadedUrl) {
           setCoverImageUrl(uploadedUrl);
           setCoverAssetId(uploadedAssetId);
+          if (uploadedAssetId) {
+            setSessionUploadedAssetIds((prev) => [...prev, uploadedAssetId]);
+          }
           setIsSimulatedUpload(isSimulatedStagingUrl(uploadedUrl));
         } else {
           throw new Error('Image URL missing in upload response.');
@@ -227,6 +307,7 @@ export function ProjectForm({
       }));
     } finally {
       setIsUploadingImage(false);
+      setCoverUploadProgress(null);
     }
   };
 
@@ -246,17 +327,165 @@ export function ProjectForm({
   };
 
   const handleRemoveCoverImage = () => {
-    revokeLocalPreview();
-    setCoverImageUrl('');
-    setCoverAssetId(null);
-    setPreviewLoadError(false);
-    setIsSimulatedUpload(false);
+    setPendingRemoval({ kind: 'cover' });
+  };
+
+  const handleGalleryFilesChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (files.length === 0) return;
+
     setFieldErrors((prev) => {
       const next = { ...prev };
-      delete next.coverImageUrl;
-      delete next.coverAssetId;
+      delete next.gallery;
       return next;
     });
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    for (const file of files) {
+      if (file.size > 5 * 1024 * 1024) {
+        setFieldErrors((prev) => ({
+          ...prev,
+          gallery: `File "${file.name}" exceeds the maximum allowed limit of 5.0MB.`,
+        }));
+        return;
+      }
+      if (!allowedTypes.includes(file.type)) {
+        setFieldErrors((prev) => ({
+          ...prev,
+          gallery: `File "${file.name}" is not supported. Only JPEG, PNG, and WebP images are allowed.`,
+        }));
+        return;
+      }
+    }
+
+    setIsUploadingGallery(true);
+    setGalleryUploadProgress(0);
+    try {
+      const uploadedItems: EditableGalleryItem[] = [];
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('folder', 'lions-balangoda/projects/gallery');
+        formData.append('altText', title.trim() || file.name);
+
+        const { ok, data } = await uploadFileWithProgress(formData, (pct) => {
+          const overall = Math.round(((i + pct / 100) / files.length) * 100);
+          setGalleryUploadProgress(overall);
+        });
+
+        const uploadedUrl = data?.secureUrl || data?.data?.secureUrl;
+        const uploadedAssetId =
+          typeof data?.data?.assetId === 'string' && data.data.assetId.trim()
+            ? data.data.assetId.trim()
+            : null;
+
+        if (!ok || !data?.success || !uploadedUrl) {
+          throw new Error(data?.error || `Failed to upload "${file.name}".`);
+        }
+
+        uploadedItems.push({
+          imageUrl: uploadedUrl,
+          caption: '',
+          displayOrder: galleryItems.length + uploadedItems.length,
+          assetId: uploadedAssetId,
+        });
+        if (uploadedAssetId) {
+          setSessionUploadedAssetIds((prev) => [...prev, uploadedAssetId]);
+        }
+      }
+
+      setGalleryItems((prev) => {
+        const seen = new Set(prev.map((item) => item.imageUrl));
+        const merged = [...prev];
+        for (const item of uploadedItems) {
+          if (!seen.has(item.imageUrl)) {
+            seen.add(item.imageUrl);
+            merged.push(item);
+          }
+        }
+        return merged.map((item, idx) => ({ ...item, displayOrder: idx }));
+      });
+    } catch (err: unknown) {
+      const message =
+        err instanceof Error ? err.message : 'Network error occurred during gallery upload.';
+      setFieldErrors((prev) => ({ ...prev, gallery: message }));
+    } finally {
+      setIsUploadingGallery(false);
+      setGalleryUploadProgress(null);
+    }
+  };
+
+  const handleGalleryCaptionChange = (index: number, caption: string) => {
+    setGalleryItems((prev) => prev.map((item, i) => (i === index ? { ...item, caption } : item)));
+  };
+
+  const handleMoveGalleryItem = (index: number, direction: 'up' | 'down') => {
+    setGalleryItems((prev) => {
+      const targetIndex = direction === 'up' ? index - 1 : index + 1;
+      if (targetIndex < 0 || targetIndex >= prev.length) return prev;
+      const copy = [...prev];
+      const [moved] = copy.splice(index, 1);
+      copy.splice(targetIndex, 0, moved);
+      return copy.map((item, idx) => ({ ...item, displayOrder: idx }));
+    });
+  };
+
+  const handleConfirmRemoval = async () => {
+    if (!pendingRemoval) return;
+    setIsDeletingAsset(true);
+    try {
+      if (pendingRemoval.kind === 'cover') {
+        if (coverAssetId) {
+          if (sessionUploadedAssetIds.includes(coverAssetId)) {
+            if (currentUser?.role === 'ADMIN') {
+              await fetch(`/api/media/${encodeURIComponent(coverAssetId)}`, {
+                method: 'DELETE',
+              }).catch(() => null);
+            }
+            setSessionUploadedAssetIds((prev) => prev.filter((id) => id !== coverAssetId));
+          } else {
+            // Existing saved image: defer cleanup until project save succeeds
+            setPendingSavedRemovals((prev) => [...prev, coverAssetId]);
+          }
+        }
+        revokeLocalPreview();
+        setCoverImageUrl('');
+        setCoverAssetId(null);
+        setPreviewLoadError(false);
+        setIsSimulatedUpload(false);
+        setFieldErrors((prev) => {
+          const next = { ...prev };
+          delete next.coverImageUrl;
+          delete next.coverAssetId;
+          return next;
+        });
+      } else {
+        const target = galleryItems[pendingRemoval.index];
+        const targetAssetId = target?.assetId;
+        if (targetAssetId) {
+          if (sessionUploadedAssetIds.includes(targetAssetId)) {
+            if (currentUser?.role === 'ADMIN') {
+              await fetch(`/api/media/${encodeURIComponent(targetAssetId)}`, {
+                method: 'DELETE',
+              }).catch(() => null);
+            }
+            setSessionUploadedAssetIds((prev) => prev.filter((id) => id !== targetAssetId));
+          } else {
+            setPendingSavedRemovals((prev) => [...prev, targetAssetId]);
+          }
+        }
+        setGalleryItems((prev) =>
+          prev
+            .filter((_, i) => i !== pendingRemoval.index)
+            .map((item, idx) => ({ ...item, displayOrder: idx }))
+        );
+      }
+    } finally {
+      setIsDeletingAsset(false);
+      setPendingRemoval(null);
+    }
   };
 
   // Impact Metrics List Handlers
@@ -359,6 +588,12 @@ export function ProjectForm({
         }));
 
       const trimmedCoverUrl = coverImageUrl.trim();
+      const cleanedGallery: ProjectGalleryImage[] = galleryItems.map((item, idx) => ({
+        id: item.id,
+        imageUrl: item.imageUrl.trim(),
+        caption: item.caption.trim() || null,
+        displayOrder: idx,
+      }));
       const payload = {
         title: title.trim(),
         slug: slug.trim() || undefined,
@@ -371,6 +606,8 @@ export function ProjectForm({
         coverImageUrl: trimmedCoverUrl || null,
         coverAssetId: trimmedCoverUrl ? coverAssetId : null,
         impactMetrics: cleanedMetrics,
+        gallery: cleanedGallery,
+        photos: cleanedGallery.map((g) => g.imageUrl),
       };
 
       const endpoint =
@@ -386,6 +623,16 @@ export function ProjectForm({
       const data = await res.json().catch(() => null);
 
       if (res.ok && data?.success) {
+        if (currentUser?.role === 'ADMIN' && pendingSavedRemovals.length > 0) {
+          await Promise.all(
+            pendingSavedRemovals.map((assetId) =>
+              fetch(`/api/media/${encodeURIComponent(assetId)}`, { method: 'DELETE' }).catch(
+                () => null
+              )
+            )
+          );
+          setPendingSavedRemovals([]);
+        }
         setSuccessMessage(
           data.message ||
             (mode === 'create' ? 'Project created successfully!' : 'Project updated successfully!')
@@ -692,6 +939,14 @@ export function ProjectForm({
 
           {(localPreviewUrl || coverImageUrl) && (
             <div className="space-y-2 pt-2">
+              {coverUploadProgress !== null && (
+                <div className="w-full bg-zinc-200 dark:bg-zinc-700 rounded-full h-1.5 overflow-hidden">
+                  <div
+                    className="bg-amber-500 h-1.5 transition-all"
+                    style={{ width: `${coverUploadProgress}%` }}
+                  />
+                </div>
+              )}
               <div className="flex items-center gap-4">
                 <div className="relative w-36 h-24 rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 shadow-xs flex items-center justify-center">
                   {previewLoadError ? (
@@ -737,6 +992,155 @@ export function ProjectForm({
                   not permanently stored on Cloudinary.
                 </p>
               )}
+            </div>
+          )}
+
+          {/* 4b. Activity Gallery Images (LBW-47) */}
+          <div className="pt-4 mt-4 border-t border-zinc-200 dark:border-zinc-700 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-700 dark:text-zinc-300">
+                  Activity Gallery Images
+                </h3>
+                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                  Upload multiple JPEG, PNG, or WebP photos (max 5MB each), add captions, and set
+                  display order.
+                </p>
+              </div>
+              <label
+                htmlFor="project-gallery-upload"
+                className="inline-flex items-center justify-center rounded-xl bg-blue-950 px-4 py-2 text-xs font-bold text-amber-400 hover:bg-blue-900 transition-colors cursor-pointer shrink-0"
+              >
+                {isUploadingGallery
+                  ? `Uploading (${galleryUploadProgress ?? 0}%)...`
+                  : '+ Add Gallery Images'}
+              </label>
+              <input
+                id="project-gallery-upload"
+                type="file"
+                multiple
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handleGalleryFilesChange}
+                disabled={isUploadingGallery}
+                data-testid="project-gallery-upload-input"
+                className="sr-only"
+              />
+            </div>
+
+            {galleryUploadProgress !== null && (
+              <div className="w-full bg-zinc-200 dark:bg-zinc-700 rounded-full h-1.5 overflow-hidden">
+                <div
+                  className="bg-blue-600 h-1.5 transition-all"
+                  style={{ width: `${galleryUploadProgress}%` }}
+                />
+              </div>
+            )}
+
+            {fieldErrors.gallery && (
+              <p className="text-xs text-red-600 font-semibold" data-testid="error-gallery">
+                {fieldErrors.gallery}
+              </p>
+            )}
+
+            {galleryItems.length > 0 && (
+              <div className="space-y-3" data-testid="gallery-items-list">
+                {galleryItems.map((item, idx) => (
+                  <div
+                    key={`${item.imageUrl}-${idx}`}
+                    data-testid={`gallery-editor-item-${idx}`}
+                    className="flex flex-col sm:flex-row gap-3 p-3 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 items-start sm:items-center"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={item.imageUrl}
+                      alt={item.caption || `Gallery image ${idx + 1}`}
+                      className="w-24 h-16 rounded-lg object-cover border border-zinc-200 dark:border-zinc-700 shrink-0"
+                    />
+                    <div className="flex-1 w-full space-y-1.5">
+                      <input
+                        type="text"
+                        maxLength={300}
+                        value={item.caption}
+                        onChange={(e) => handleGalleryCaptionChange(idx, e.target.value)}
+                        placeholder={`Caption for photo #${idx + 1} (optional)`}
+                        data-testid={`gallery-caption-input-${idx}`}
+                        className="w-full px-3 py-1.5 rounded-lg text-xs bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      />
+                      <span className="block text-[10px] text-zinc-400">Order: #{idx + 1}</span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleMoveGalleryItem(idx, 'up')}
+                        disabled={idx === 0}
+                        aria-label={`Move gallery image ${idx + 1} up`}
+                        className="px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-200 disabled:opacity-40"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleMoveGalleryItem(idx, 'down')}
+                        disabled={idx === galleryItems.length - 1}
+                        aria-label={`Move gallery image ${idx + 1} down`}
+                        className="px-2 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs font-semibold text-zinc-700 dark:text-zinc-200 disabled:opacity-40"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPendingRemoval({ kind: 'gallery', index: idx })}
+                        data-testid={`remove-gallery-image-${idx}`}
+                        className="px-2.5 py-1 rounded-lg text-xs font-semibold text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {pendingRemoval && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="confirm-image-removal-title"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            >
+              <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-zinc-900 p-6 shadow-xl border border-zinc-200 dark:border-zinc-700 space-y-4">
+                <h4
+                  id="confirm-image-removal-title"
+                  className="text-base font-bold text-zinc-900 dark:text-white"
+                >
+                  Confirm Image Removal
+                </h4>
+                <p className="text-sm text-zinc-600 dark:text-zinc-300">
+                  {pendingRemoval.kind === 'cover'
+                    ? 'Remove the project cover image? Uploaded media will also be cleaned up from storage.'
+                    : 'Remove this image from the project gallery? Uploaded media will also be cleaned up from storage.'}
+                </p>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setPendingRemoval(null)}
+                    disabled={isDeletingAsset}
+                    className="px-4 py-2 rounded-xl text-xs font-semibold border border-zinc-300 dark:border-zinc-700 text-zinc-700 dark:text-zinc-200"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleConfirmRemoval}
+                    disabled={isDeletingAsset}
+                    data-testid="confirm-remove-image-button"
+                    className="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+                  >
+                    {isDeletingAsset ? 'Removing...' : 'Confirm Remove'}
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>

@@ -180,7 +180,9 @@ export default function AdminDashboardPage() {
           const pData = await projRes.value.json();
           if (pData.data && Array.isArray(pData.data)) {
             const list = pData.data;
-            activeProjects = list.filter((p: { status?: string }) => p.status === 'PUBLISHED').length;
+            activeProjects = list.filter(
+              (p: { status?: string }) => p.status === 'PUBLISHED'
+            ).length;
             draftProjects = list.filter((p: { status?: string }) => p.status === 'DRAFT').length;
           }
         }
@@ -189,8 +191,12 @@ export default function AdminDashboardPage() {
           const nData = await newsRes.value.json();
           if (nData.data && Array.isArray(nData.data)) {
             const list = nData.data;
-            publishedNews = list.filter((n: { status?: string }) => n.status === 'PUBLISHED').length;
-            pinnedAnnouncements = list.filter((n: { isPinned?: boolean }) => Boolean(n.isPinned)).length;
+            publishedNews = list.filter(
+              (n: { status?: string }) => n.status === 'PUBLISHED'
+            ).length;
+            pinnedAnnouncements = list.filter((n: { isPinned?: boolean }) =>
+              Boolean(n.isPinned)
+            ).length;
           }
         }
 
@@ -198,7 +204,9 @@ export default function AdminDashboardPage() {
           const vData = await volRes.value.json();
           if (vData.data && Array.isArray(vData.data)) {
             const list = vData.data;
-            pendingVolunteers = list.filter((v: { status?: string }) => v.status === 'PENDING').length;
+            pendingVolunteers = list.filter(
+              (v: { status?: string }) => v.status === 'PENDING'
+            ).length;
           }
         }
 
@@ -232,12 +240,13 @@ export default function AdminDashboardPage() {
 
   const handleSignOut = async () => {
     try {
-      await fetch('/api/admin/auth/logout', { method: 'POST' });
+      const res = await fetch('/api/admin/auth/logout', { method: 'POST' });
+      if (!res.ok) return;
+      router.push('/');
+      router.refresh();
     } catch {
-      // ignore
+      // Do not report or redirect on failed server-side logout
     }
-    router.push('/admin/login');
-    router.refresh();
   };
 
   if (isLoadingAuth) {
@@ -296,8 +305,8 @@ export default function AdminDashboardPage() {
               </h2>
               <p className="mt-2 text-sm sm:text-base text-blue-100/90 leading-relaxed">
                 Welcome to your Content Management System. You are signed in as{' '}
-                <strong className="text-amber-300 font-semibold">{roleInfo.label}</strong>.
-                Use the quick action buttons and management modules below to update website content.
+                <strong className="text-amber-300 font-semibold">{roleInfo.label}</strong>. Use the
+                quick action buttons and management modules below to update website content.
               </p>
             </div>
             <div
@@ -324,7 +333,10 @@ export default function AdminDashboardPage() {
 
           {/* Metric Summary Cards (SCR-02: 4 Primary Metrics) */}
           <section aria-labelledby="metrics-heading" className="space-y-3">
-            <h3 id="metrics-heading" className="text-sm font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <h3
+              id="metrics-heading"
+              className="text-sm font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
+            >
               Activity Overview
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -347,7 +359,8 @@ export default function AdminDashboardPage() {
                     {metricsLoading ? '—' : metrics.activeProjects}
                   </span>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                    {metrics.draftProjects} draft{metrics.draftProjects === 1 ? '' : 's'} in progress
+                    {metrics.draftProjects} draft{metrics.draftProjects === 1 ? '' : 's'} in
+                    progress
                   </p>
                 </div>
               </Link>
@@ -371,7 +384,8 @@ export default function AdminDashboardPage() {
                     {metricsLoading ? '—' : metrics.publishedNews}
                   </span>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                    {metrics.pinnedAnnouncements} pinned notice{metrics.pinnedAnnouncements === 1 ? '' : 's'}
+                    {metrics.pinnedAnnouncements} pinned notice
+                    {metrics.pinnedAnnouncements === 1 ? '' : 's'}
                   </p>
                 </div>
               </Link>
@@ -407,7 +421,9 @@ export default function AdminDashboardPage() {
                     {metricsLoading ? '—' : metrics.pendingVolunteers}
                   </span>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
-                    {metrics.pendingVolunteers > 0 ? 'Awaiting officer review' : 'All applications reviewed'}
+                    {metrics.pendingVolunteers > 0
+                      ? 'Awaiting officer review'
+                      : 'All applications reviewed'}
                   </p>
                 </div>
               </Link>
@@ -440,7 +456,10 @@ export default function AdminDashboardPage() {
 
           {/* Quick Action Shortcuts (WF-DASH-01) */}
           <section aria-labelledby="shortcuts-heading" className="space-y-3">
-            <h3 id="shortcuts-heading" className="text-sm font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <h3
+              id="shortcuts-heading"
+              className="text-sm font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
+            >
               Quick Actions
             </h3>
             <div className="flex flex-wrap gap-2.5">
@@ -496,7 +515,10 @@ export default function AdminDashboardPage() {
           {/* Permitted Management Areas Grid (LBW-43 AC-1 & AC-2) */}
           <section aria-labelledby="modules-heading" className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 id="modules-heading" className="text-sm font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              <h3
+                id="modules-heading"
+                className="text-sm font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
+              >
                 Management Areas ({permittedNavItems.length})
               </h3>
               <span className="text-xs text-zinc-400 dark:text-zinc-500">
@@ -548,7 +570,10 @@ export default function AdminDashboardPage() {
           {/* Recent Submissions & Activity (SCR-02 Specification) */}
           <section aria-labelledby="activity-heading" className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 id="activity-heading" className="text-sm font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+              <h3
+                id="activity-heading"
+                className="text-sm font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
+              >
                 Recent Submissions & Activity
               </h3>
               <Link
