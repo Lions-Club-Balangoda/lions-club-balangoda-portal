@@ -5,6 +5,12 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { getPublishedNewsBySlugFromDb } from '../../../lib/news-repository.ts';
 import { formatNewsDate } from '../../../lib/news.ts';
+import {
+  buildCanonicalUrl,
+  normalizeMetaDescription,
+  resolveOgImageUrl,
+  SITE_NAME,
+} from '../../../lib/seo.ts';
 
 interface NewsDetailPageProps {
   params: Promise<{
@@ -18,13 +24,37 @@ export async function generateMetadata({ params }: NewsDetailPageProps): Promise
 
   if (!news || news.status !== 'PUBLISHED') {
     return {
-      title: 'Article Not Found | Lions Club of Balangoda',
+      title: `Article Not Found | ${SITE_NAME}`,
+      description: 'The requested news article could not be found.',
+      robots: { index: false, follow: false },
     };
   }
 
+  const description = normalizeMetaDescription(news.summary || news.content);
+  const canonicalUrl = buildCanonicalUrl(`/news/${encodeURIComponent(news.slug)}`);
+  const ogImage = resolveOgImageUrl(news.coverImageUrl);
+
   return {
-    title: `${news.title} | Lions Club of Balangoda`,
-    description: news.summary,
+    title: `${news.title} | ${SITE_NAME}`,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      type: 'article',
+      siteName: SITE_NAME,
+      title: `${news.title} | ${SITE_NAME}`,
+      description,
+      url: canonicalUrl,
+      publishedTime: news.publishedAt || undefined,
+      images: ogImage ? [{ url: ogImage, alt: news.title }] : undefined,
+    },
+    twitter: {
+      card: ogImage ? 'summary_large_image' : 'summary',
+      title: `${news.title} | ${SITE_NAME}`,
+      description,
+      images: ogImage ? [ogImage] : undefined,
+    },
   };
 }
 

@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
+import { DEFAULT_OG_DESCRIPTION, getSiteUrl, SITE_NAME } from '../lib/seo.ts';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -16,9 +17,25 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Lions Club of Balangoda | District 306 Sri Lanka',
-  description:
-    'Official community portal for Lions Club of Balangoda (District 306). Explore service projects, leadership directory, and volunteer opportunities.',
+  metadataBase: new URL(getSiteUrl()),
+  title: `${SITE_NAME} | District 306 Sri Lanka`,
+  description: DEFAULT_OG_DESCRIPTION,
+  openGraph: {
+    type: 'website',
+    locale: 'en_LK',
+    siteName: SITE_NAME,
+    title: `${SITE_NAME} | District 306 Sri Lanka`,
+    description: DEFAULT_OG_DESCRIPTION,
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: `${SITE_NAME} | District 306 Sri Lanka`,
+    description: DEFAULT_OG_DESCRIPTION,
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({
