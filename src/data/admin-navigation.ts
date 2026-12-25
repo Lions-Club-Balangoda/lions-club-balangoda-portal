@@ -99,4 +99,3 @@ export function isAdminRouteActive(currentPath: string, href: string): boolean {
   }
   return currentPath.startsWith(href);
 }
-

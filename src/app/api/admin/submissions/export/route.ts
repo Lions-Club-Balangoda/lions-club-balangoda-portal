@@ -38,7 +38,15 @@ export async function GET(request: Request) {
   }
 
   // Format RFC 4180 CSV export
-  const headers = ['Submission ID', 'Full Name', 'Email', 'Phone', 'Area of Interest', 'Status', 'Submitted At'];
+  const headers = [
+    'Submission ID',
+    'Full Name',
+    'Email',
+    'Phone',
+    'Area of Interest',
+    'Status',
+    'Submitted At',
+  ];
   const rows = MOCK_VOLUNTEER_SUBMISSIONS.map((s) => [
     s.id,
     `"${s.fullName.replace(/"/g, '""')}"`,

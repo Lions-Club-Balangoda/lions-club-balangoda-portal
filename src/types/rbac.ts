@@ -56,14 +56,7 @@ export type Resource =
  * Operations on Resources
  */
 export type Operation =
-  | 'CREATE'
-  | 'READ'
-  | 'UPDATE'
-  | 'DELETE'
-  | 'PUBLISH'
-  | 'UNPUBLISH'
-  | 'EXPORT'
-  | 'MANAGE';
+  'CREATE' | 'READ' | 'UPDATE' | 'DELETE' | 'PUBLISH' | 'UNPUBLISH' | 'EXPORT' | 'MANAGE';
 
 /**
  * Unified Permission String Format: "RESOURCE:OPERATION"
