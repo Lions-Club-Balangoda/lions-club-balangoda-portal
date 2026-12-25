@@ -107,7 +107,13 @@ describe('Privacy Notice & Consent Test Suite [LBW-64]', () => {
 
   describe('UI Component & Database Migrations', () => {
     it('reusable PrivacyConsentField renders accessible checkbox and error alert', () => {
-      const compPath = path.join(process.cwd(), 'src', 'components', 'forms', 'PrivacyConsentField.tsx');
+      const compPath = path.join(
+        process.cwd(),
+        'src',
+        'components',
+        'forms',
+        'PrivacyConsentField.tsx'
+      );
       assert.ok(fs.existsSync(compPath), 'PrivacyConsentField.tsx must exist');
       const content = fs.readFileSync(compPath, 'utf8');
 
@@ -138,7 +144,12 @@ describe('Privacy Notice & Consent Test Suite [LBW-64]', () => {
     });
 
     it('admin retention and removal procedure document exists and uses sender_email for inquiries', () => {
-      const docPath = path.join(process.cwd(), 'Docs', 'CMS-Admin', 'privacy-and-data-retention.md');
+      const docPath = path.join(
+        process.cwd(),
+        'Docs',
+        'CMS-Admin',
+        'privacy-and-data-retention.md'
+      );
       assert.ok(fs.existsSync(docPath), 'privacy-and-data-retention.md must exist');
       const doc = fs.readFileSync(docPath, 'utf8');
 

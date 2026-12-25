@@ -36,7 +36,10 @@ describe('SEO Basics Test Suite [LBW-87]', () => {
 
         process.env.NEXT_PUBLIC_APP_URL = 'https://portal.balangodalions.org/';
         assert.strictEqual(getSiteUrl(), 'https://portal.balangodalions.org');
-        assert.strictEqual(buildCanonicalUrl('/projects'), 'https://portal.balangodalions.org/projects');
+        assert.strictEqual(
+          buildCanonicalUrl('/projects'),
+          'https://portal.balangodalions.org/projects'
+        );
         assert.strictEqual(buildCanonicalUrl('/'), 'https://portal.balangodalions.org');
       } finally {
         if (prev === undefined) delete process.env.NEXT_PUBLIC_APP_URL;
@@ -103,7 +106,10 @@ describe('SEO Basics Test Suite [LBW-87]', () => {
     });
 
     it('admin layout sets robots noindex/nofollow', () => {
-      const content = fs.readFileSync(path.join(process.cwd(), 'src', 'app', 'admin', 'layout.tsx'), 'utf8');
+      const content = fs.readFileSync(
+        path.join(process.cwd(), 'src', 'app', 'admin', 'layout.tsx'),
+        'utf8'
+      );
       assert.ok(content.includes('index: false'));
       assert.ok(content.includes('follow: false'));
     });

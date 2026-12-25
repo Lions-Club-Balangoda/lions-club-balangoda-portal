@@ -319,7 +319,10 @@ describe('Prospective Volunteer Registration Test Suite [LBW-51]', () => {
     it('UI includes clear privacy notice and accessible error bindings', () => {
       const content = fs.readFileSync(pagePath, 'utf8');
 
-      assert.ok(content.includes('PrivacyConsentField'), 'Must render PrivacyConsentField component');
+      assert.ok(
+        content.includes('PrivacyConsentField'),
+        'Must render PrivacyConsentField component'
+      );
       assert.ok(content.includes('privacyConsent'), 'Must bind privacyConsent state');
       assert.ok(
         content.includes('role="alert"'),

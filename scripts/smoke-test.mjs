@@ -138,15 +138,23 @@ async function main() {
   console.log(`Options: strictHttps=${config.strictHttps}, allowWrites=${config.allowWrites}\n`);
 
   // ── 1. TLS / HTTPS Policy Check (LBW-73 dependency) ────────────────────────
-  await runner.runCheck('SMK-TLS-01', 'Transport & Security', 'HTTPS enforced on target URL', async (rec) => {
-    if (isHttps) {
-      rec('PASS', { message: 'Target URL uses HTTPS' });
-    } else if (config.strictHttps) {
-      rec('FAIL', { message: 'Target URL is not HTTPS while --strict-https is enabled' });
-    } else {
-      rec('SKIP', { message: 'Non-HTTPS local target; re-run with --strict-https on staging/prod (blocked by LBW-73)' });
+  await runner.runCheck(
+    'SMK-TLS-01',
+    'Transport & Security',
+    'HTTPS enforced on target URL',
+    async (rec) => {
+      if (isHttps) {
+        rec('PASS', { message: 'Target URL uses HTTPS' });
+      } else if (config.strictHttps) {
+        rec('FAIL', { message: 'Target URL is not HTTPS while --strict-https is enabled' });
+      } else {
+        rec('SKIP', {
+          message:
+            'Non-HTTPS local target; re-run with --strict-https on staging/prod (blocked by LBW-73)',
+        });
+      }
     }
-  });
+  );
 
   // ── 2. Public Page Routes ──────────────────────────────────────────────────
   let homeHeaders = null;
@@ -168,11 +176,19 @@ async function main() {
       }
 
       if (res.status !== 200) {
-        rec('FAIL', { httpStatus: res.status, durationMs, message: `Expected 200, got ${res.status}` });
+        rec('FAIL', {
+          httpStatus: res.status,
+          durationMs,
+          message: `Expected 200, got ${res.status}`,
+        });
         return;
       }
       if (hasFrameworkError(html)) {
-        rec('FAIL', { httpStatus: res.status, durationMs, message: 'Response contains Next.js error boundary marker' });
+        rec('FAIL', {
+          httpStatus: res.status,
+          durationMs,
+          message: 'Response contains Next.js error boundary marker',
+        });
         return;
       }
       rec('PASS', { httpStatus: res.status, durationMs, message: 'HTTP 200 OK, no error marker' });
@@ -180,188 +196,307 @@ async function main() {
   }
 
   // Contact/inquiry page is delivered by LBW-33 / LBW-52 (not yet merged to Dev)
-  await runner.runCheck('SMK-PUB-07', 'Public Pages', 'Contact / general inquiry page (/contact)', async (rec) => {
-    const { res, durationMs } = await runner.request('/contact', { redirect: 'follow' });
-    if (res.status === 200) {
-      rec('PASS', { httpStatus: res.status, durationMs, message: 'HTTP 200 OK' });
-    } else if (res.status === 404) {
-      rec('SKIP', {
-        httpStatus: res.status,
-        durationMs,
-        message: 'Route /contact not yet merged on this build (pending LBW-33 / LBW-52 PR merge)',
-      });
-    } else {
-      rec('FAIL', { httpStatus: res.status, durationMs, message: `Unexpected status ${res.status}` });
+  await runner.runCheck(
+    'SMK-PUB-07',
+    'Public Pages',
+    'Contact / general inquiry page (/contact)',
+    async (rec) => {
+      const { res, durationMs } = await runner.request('/contact', { redirect: 'follow' });
+      if (res.status === 200) {
+        rec('PASS', { httpStatus: res.status, durationMs, message: 'HTTP 200 OK' });
+      } else if (res.status === 404) {
+        rec('SKIP', {
+          httpStatus: res.status,
+          durationMs,
+          message: 'Route /contact not yet merged on this build (pending LBW-33 / LBW-52 PR merge)',
+        });
+      } else {
+        rec('FAIL', {
+          httpStatus: res.status,
+          durationMs,
+          message: `Unexpected status ${res.status}`,
+        });
+      }
     }
-  });
+  );
 
   // ── 3. Security Headers Check ──────────────────────────────────────────────
-  await runner.runCheck('SMK-SEC-01', 'Transport & Security', 'Core security response headers present', async (rec) => {
-    if (!homeHeaders) {
-      rec('FAIL', { message: 'Homepage headers unavailable' });
-      return;
-    }
+  await runner.runCheck(
+    'SMK-SEC-01',
+    'Transport & Security',
+    'Core security response headers present',
+    async (rec) => {
+      if (!homeHeaders) {
+        rec('FAIL', { message: 'Homepage headers unavailable' });
+        return;
+      }
 
-    const required = [
-      'content-security-policy',
-      'x-content-type-options',
-      'x-frame-options',
-      'referrer-policy',
-    ];
-    if (config.strictHttps || isHttps) {
-      required.push('strict-transport-security');
-    }
+      const required = [
+        'content-security-policy',
+        'x-content-type-options',
+        'x-frame-options',
+        'referrer-policy',
+      ];
+      if (config.strictHttps || isHttps) {
+        required.push('strict-transport-security');
+      }
 
-    const missing = required.filter((h) => !homeHeaders.get(h));
-    if (missing.length > 0) {
-      rec('FAIL', { message: `Missing security headers: ${missing.join(', ')}` });
-      return;
-    }
+      const missing = required.filter((h) => !homeHeaders.get(h));
+      if (missing.length > 0) {
+        rec('FAIL', { message: `Missing security headers: ${missing.join(', ')}` });
+        return;
+      }
 
-    rec('PASS', {
-      message: `All ${required.length} required headers present`,
-      headers: Object.fromEntries(required.map((h) => [h, homeHeaders.get(h)])),
-    });
-  });
+      rec('PASS', {
+        message: `All ${required.length} required headers present`,
+        headers: Object.fromEntries(required.map((h) => [h, homeHeaders.get(h)])),
+      });
+    }
+  );
 
   // ── 4. Public APIs: Projects & News ────────────────────────────────────────
   let sampleProjectSlug = null;
   let sampleNewsSlug = null;
 
-  await runner.runCheck('SMK-API-01', 'Public APIs', 'GET /api/projects returns published projects', async (rec) => {
-    const { res, durationMs } = await runner.request('/api/projects');
-    const json = await res.json();
-    if (res.status !== 200 || !json.success || !Array.isArray(json.data)) {
-      rec('FAIL', { httpStatus: res.status, durationMs, message: `Unexpected payload or status ${res.status}` });
-      return;
-    }
-    if (json.data.length > 0 && json.data[0].slug) {
-      sampleProjectSlug = json.data[0].slug;
-    }
-    rec('PASS', { httpStatus: res.status, durationMs, message: `Returned ${json.data.length} published project(s)` });
-  });
-
-  await runner.runCheck('SMK-API-02', 'Public APIs', 'Projects search & category filter API', async (rec) => {
-    const { res, durationMs } = await runner.request('/api/projects?q=vision&category=HEALTHCARE');
-    const json = await res.json();
-    if (res.status !== 200 || !json.success || !Array.isArray(json.data)) {
-      rec('FAIL', { httpStatus: res.status, durationMs, message: `Unexpected payload or status ${res.status}` });
-      return;
-    }
-    rec('PASS', { httpStatus: res.status, durationMs, message: `Filter query succeeded (${json.data.length} match(es))` });
-  });
-
-  await runner.runCheck('SMK-API-03', 'Public APIs', 'Project detail page & API route', async (rec) => {
-    if (!sampleProjectSlug) {
-      rec('SKIP', { message: 'No published project slug returned by /api/projects' });
-      return;
-    }
-    const apiCall = await runner.request(`/api/projects/${encodeURIComponent(sampleProjectSlug)}`);
-    const pageCall = await runner.request(`/projects/${encodeURIComponent(sampleProjectSlug)}`);
-    const html = await pageCall.res.text();
-    if (apiCall.res.status !== 200 || pageCall.res.status !== 200 || hasFrameworkError(html)) {
-      rec('FAIL', {
-        httpStatus: pageCall.res.status,
-        durationMs: apiCall.durationMs + pageCall.durationMs,
-        message: `API status=${apiCall.res.status}, Page status=${pageCall.res.status}`,
+  await runner.runCheck(
+    'SMK-API-01',
+    'Public APIs',
+    'GET /api/projects returns published projects',
+    async (rec) => {
+      const { res, durationMs } = await runner.request('/api/projects');
+      const json = await res.json();
+      if (res.status !== 200 || !json.success || !Array.isArray(json.data)) {
+        rec('FAIL', {
+          httpStatus: res.status,
+          durationMs,
+          message: `Unexpected payload or status ${res.status}`,
+        });
+        return;
+      }
+      if (json.data.length > 0 && json.data[0].slug) {
+        sampleProjectSlug = json.data[0].slug;
+      }
+      rec('PASS', {
+        httpStatus: res.status,
+        durationMs,
+        message: `Returned ${json.data.length} published project(s)`,
       });
-      return;
     }
-    rec('PASS', {
-      httpStatus: 200,
-      durationMs: apiCall.durationMs + pageCall.durationMs,
-      message: `Verified slug "${sampleProjectSlug}"`,
-    });
-  });
+  );
 
-  await runner.runCheck('SMK-API-04', 'Public APIs', 'GET /api/news returns published news', async (rec) => {
-    const { res, durationMs } = await runner.request('/api/news');
-    const json = await res.json();
-    if (res.status !== 200 || !json.success || !Array.isArray(json.data)) {
-      rec('FAIL', { httpStatus: res.status, durationMs, message: `Unexpected payload or status ${res.status}` });
-      return;
-    }
-    if (json.data.length > 0 && json.data[0].slug) {
-      sampleNewsSlug = json.data[0].slug;
-    }
-    rec('PASS', { httpStatus: res.status, durationMs, message: `Returned ${json.data.length} published news item(s)` });
-  });
-
-  await runner.runCheck('SMK-API-05', 'Public APIs', 'News detail page & API route', async (rec) => {
-    if (!sampleNewsSlug) {
-      rec('SKIP', { message: 'No published news slug returned by /api/news' });
-      return;
-    }
-    const apiCall = await runner.request(`/api/news/${encodeURIComponent(sampleNewsSlug)}`);
-    const pageCall = await runner.request(`/news/${encodeURIComponent(sampleNewsSlug)}`);
-    const html = await pageCall.res.text();
-    if (apiCall.res.status !== 200 || pageCall.res.status !== 200 || hasFrameworkError(html)) {
-      rec('FAIL', {
-        httpStatus: pageCall.res.status,
-        durationMs: apiCall.durationMs + pageCall.durationMs,
-        message: `API status=${apiCall.res.status}, Page status=${pageCall.res.status}`,
+  await runner.runCheck(
+    'SMK-API-02',
+    'Public APIs',
+    'Projects search & category filter API',
+    async (rec) => {
+      const { res, durationMs } = await runner.request(
+        '/api/projects?q=vision&category=HEALTHCARE'
+      );
+      const json = await res.json();
+      if (res.status !== 200 || !json.success || !Array.isArray(json.data)) {
+        rec('FAIL', {
+          httpStatus: res.status,
+          durationMs,
+          message: `Unexpected payload or status ${res.status}`,
+        });
+        return;
+      }
+      rec('PASS', {
+        httpStatus: res.status,
+        durationMs,
+        message: `Filter query succeeded (${json.data.length} match(es))`,
       });
-      return;
     }
-    rec('PASS', {
-      httpStatus: 200,
-      durationMs: apiCall.durationMs + pageCall.durationMs,
-      message: `Verified slug "${sampleNewsSlug}"`,
-    });
-  });
+  );
+
+  await runner.runCheck(
+    'SMK-API-03',
+    'Public APIs',
+    'Project detail page & API route',
+    async (rec) => {
+      if (!sampleProjectSlug) {
+        rec('SKIP', { message: 'No published project slug returned by /api/projects' });
+        return;
+      }
+      const apiCall = await runner.request(
+        `/api/projects/${encodeURIComponent(sampleProjectSlug)}`
+      );
+      const pageCall = await runner.request(`/projects/${encodeURIComponent(sampleProjectSlug)}`);
+      const html = await pageCall.res.text();
+      if (apiCall.res.status !== 200 || pageCall.res.status !== 200 || hasFrameworkError(html)) {
+        rec('FAIL', {
+          httpStatus: pageCall.res.status,
+          durationMs: apiCall.durationMs + pageCall.durationMs,
+          message: `API status=${apiCall.res.status}, Page status=${pageCall.res.status}`,
+        });
+        return;
+      }
+      rec('PASS', {
+        httpStatus: 200,
+        durationMs: apiCall.durationMs + pageCall.durationMs,
+        message: `Verified slug "${sampleProjectSlug}"`,
+      });
+    }
+  );
+
+  await runner.runCheck(
+    'SMK-API-04',
+    'Public APIs',
+    'GET /api/news returns published news',
+    async (rec) => {
+      const { res, durationMs } = await runner.request('/api/news');
+      const json = await res.json();
+      if (res.status !== 200 || !json.success || !Array.isArray(json.data)) {
+        rec('FAIL', {
+          httpStatus: res.status,
+          durationMs,
+          message: `Unexpected payload or status ${res.status}`,
+        });
+        return;
+      }
+      if (json.data.length > 0 && json.data[0].slug) {
+        sampleNewsSlug = json.data[0].slug;
+      }
+      rec('PASS', {
+        httpStatus: res.status,
+        durationMs,
+        message: `Returned ${json.data.length} published news item(s)`,
+      });
+    }
+  );
+
+  await runner.runCheck(
+    'SMK-API-05',
+    'Public APIs',
+    'News detail page & API route',
+    async (rec) => {
+      if (!sampleNewsSlug) {
+        rec('SKIP', { message: 'No published news slug returned by /api/news' });
+        return;
+      }
+      const apiCall = await runner.request(`/api/news/${encodeURIComponent(sampleNewsSlug)}`);
+      const pageCall = await runner.request(`/news/${encodeURIComponent(sampleNewsSlug)}`);
+      const html = await pageCall.res.text();
+      if (apiCall.res.status !== 200 || pageCall.res.status !== 200 || hasFrameworkError(html)) {
+        rec('FAIL', {
+          httpStatus: pageCall.res.status,
+          durationMs: apiCall.durationMs + pageCall.durationMs,
+          message: `API status=${apiCall.res.status}, Page status=${pageCall.res.status}`,
+        });
+        return;
+      }
+      rec('PASS', {
+        httpStatus: 200,
+        durationMs: apiCall.durationMs + pageCall.durationMs,
+        message: `Verified slug "${sampleNewsSlug}"`,
+      });
+    }
+  );
 
   // ── 5. Privacy & Public Form Validation Checks ─────────────────────────────
-  await runner.runCheck('SMK-FRM-01', 'Forms & Privacy', 'Public GET /api/volunteer blocked (405)', async (rec) => {
-    const { res, durationMs } = await runner.request('/api/volunteer');
-    if (res.status === 405 || res.status === 401 || res.status === 403) {
-      rec('PASS', { httpStatus: res.status, durationMs, message: `Correctly blocked with HTTP ${res.status}` });
-    } else {
-      rec('FAIL', { httpStatus: res.status, durationMs, message: `Expected 405/401/403, got ${res.status}` });
+  await runner.runCheck(
+    'SMK-FRM-01',
+    'Forms & Privacy',
+    'Public GET /api/volunteer blocked (405)',
+    async (rec) => {
+      const { res, durationMs } = await runner.request('/api/volunteer');
+      if (res.status === 405 || res.status === 401 || res.status === 403) {
+        rec('PASS', {
+          httpStatus: res.status,
+          durationMs,
+          message: `Correctly blocked with HTTP ${res.status}`,
+        });
+      } else {
+        rec('FAIL', {
+          httpStatus: res.status,
+          durationMs,
+          message: `Expected 405/401/403, got ${res.status}`,
+        });
+      }
     }
-  });
+  );
 
-  await runner.runCheck('SMK-FRM-02', 'Forms & Privacy', 'Invalid POST /api/volunteer rejected with 400', async (rec) => {
-    const { res, durationMs } = await runner.request('/api/volunteer', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Origin: baseOrigin,
-      },
-      body: JSON.stringify({ fullName: '', email: 'invalid-email' }),
-    });
-    if (res.status === 400) {
-      rec('PASS', { httpStatus: res.status, durationMs, message: 'Server-side validation rejected malformed input (400)' });
-    } else {
-      rec('FAIL', { httpStatus: res.status, durationMs, message: `Expected 400, got ${res.status}` });
+  await runner.runCheck(
+    'SMK-FRM-02',
+    'Forms & Privacy',
+    'Invalid POST /api/volunteer rejected with 400',
+    async (rec) => {
+      const { res, durationMs } = await runner.request('/api/volunteer', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: baseOrigin,
+        },
+        body: JSON.stringify({ fullName: '', email: 'invalid-email' }),
+      });
+      if (res.status === 400) {
+        rec('PASS', {
+          httpStatus: res.status,
+          durationMs,
+          message: 'Server-side validation rejected malformed input (400)',
+        });
+      } else {
+        rec('FAIL', {
+          httpStatus: res.status,
+          durationMs,
+          message: `Expected 400, got ${res.status}`,
+        });
+      }
     }
-  });
+  );
 
   // ── 6. CSRF & Auth Boundary Checks ─────────────────────────────────────────
-  await runner.runCheck('SMK-SEC-02', 'Transport & Security', 'Cross-site POST rejected by CSRF middleware (403)', async (rec) => {
-    const { res, durationMs } = await runner.request('/api/volunteer', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Origin: 'https://evil-attacker.example',
-      },
-      body: JSON.stringify({ fullName: 'CSRF Test' }),
-    });
-    if (res.status === 403) {
-      rec('PASS', { httpStatus: res.status, durationMs, message: 'Cross-origin state-changing request blocked (403)' });
-    } else {
-      rec('FAIL', { httpStatus: res.status, durationMs, message: `Expected 403, got ${res.status}` });
+  await runner.runCheck(
+    'SMK-SEC-02',
+    'Transport & Security',
+    'Cross-site POST rejected by CSRF middleware (403)',
+    async (rec) => {
+      const { res, durationMs } = await runner.request('/api/volunteer', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: 'https://evil-attacker.example',
+        },
+        body: JSON.stringify({ fullName: 'CSRF Test' }),
+      });
+      if (res.status === 403) {
+        rec('PASS', {
+          httpStatus: res.status,
+          durationMs,
+          message: 'Cross-origin state-changing request blocked (403)',
+        });
+      } else {
+        rec('FAIL', {
+          httpStatus: res.status,
+          durationMs,
+          message: `Expected 403, got ${res.status}`,
+        });
+      }
     }
-  });
+  );
 
-  await runner.runCheck('SMK-AUTH-01', 'Auth & RBAC', 'Unauthenticated /admin redirects to /admin/login', async (rec) => {
-    const { res, durationMs } = await runner.request('/admin', { redirect: 'manual' });
-    const location = res.headers.get('location') || '';
-    if ([302, 303, 307, 308].includes(res.status) && location.includes('/admin/login')) {
-      rec('PASS', { httpStatus: res.status, durationMs, message: `Redirected (${res.status}) to ${location}` });
-    } else {
-      rec('FAIL', { httpStatus: res.status, durationMs, message: `Expected redirect to /admin/login, got ${res.status} (${location})` });
+  await runner.runCheck(
+    'SMK-AUTH-01',
+    'Auth & RBAC',
+    'Unauthenticated /admin redirects to /admin/login',
+    async (rec) => {
+      const { res, durationMs } = await runner.request('/admin', { redirect: 'manual' });
+      const location = res.headers.get('location') || '';
+      if ([302, 303, 307, 308].includes(res.status) && location.includes('/admin/login')) {
+        rec('PASS', {
+          httpStatus: res.status,
+          durationMs,
+          message: `Redirected (${res.status}) to ${location}`,
+        });
+      } else {
+        rec('FAIL', {
+          httpStatus: res.status,
+          durationMs,
+          message: `Expected redirect to /admin/login, got ${res.status} (${location})`,
+        });
+      }
     }
-  });
+  );
 
   const protectedEndpoints = [
     { id: 'SMK-AUTH-02', method: 'GET', route: '/api/admin/projects' },
@@ -372,122 +507,172 @@ async function main() {
   ];
 
   for (const ep of protectedEndpoints) {
-    await runner.runCheck(ep.id, 'Auth & RBAC', `Unauthenticated ${ep.method} ${ep.route} rejected`, async (rec) => {
-      const { res, durationMs } = await runner.request(ep.route, { method: ep.method });
-      if (res.status === 401 || res.status === 403) {
-        rec('PASS', { httpStatus: res.status, durationMs, message: `Correctly rejected with HTTP ${res.status}` });
-      } else {
-        rec('FAIL', { httpStatus: res.status, durationMs, message: `Expected 401/403, got ${res.status}` });
+    await runner.runCheck(
+      ep.id,
+      'Auth & RBAC',
+      `Unauthenticated ${ep.method} ${ep.route} rejected`,
+      async (rec) => {
+        const { res, durationMs } = await runner.request(ep.route, { method: ep.method });
+        if (res.status === 401 || res.status === 403) {
+          rec('PASS', {
+            httpStatus: res.status,
+            durationMs,
+            message: `Correctly rejected with HTTP ${res.status}`,
+          });
+        } else {
+          rec('FAIL', {
+            httpStatus: res.status,
+            durationMs,
+            message: `Expected 401/403, got ${res.status}`,
+          });
+        }
       }
-    });
+    );
   }
 
   // ── 7. Optional Write & Authenticated Flows ────────────────────────────────
-  await runner.runCheck('SMK-FRM-03', 'Forms & Privacy', 'Valid volunteer submission persisted & visible in admin', async (rec) => {
-    if (!config.allowWrites) {
-      rec('SKIP', { message: 'Skipped write check (pass --allow-writes on staging/test window)' });
-      return;
+  await runner.runCheck(
+    'SMK-FRM-03',
+    'Forms & Privacy',
+    'Valid volunteer submission persisted & visible in admin',
+    async (rec) => {
+      if (!config.allowWrites) {
+        rec('SKIP', {
+          message: 'Skipped write check (pass --allow-writes on staging/test window)',
+        });
+        return;
+      }
+      const email = `smoke.lbw74.${Date.now()}@example.com`;
+      const { res, durationMs } = await runner.request('/api/volunteer', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: baseOrigin,
+        },
+        body: JSON.stringify({
+          fullName: 'Smoke Test Applicant',
+          email,
+          phoneNumber: '+94 77 000 0000',
+          areaOfInterest: 'Vision Care & Healthcare',
+          motivationStatement: 'Automated LBW-74 smoke test submission (safe to delete).',
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.status === 201 && json?.success && json?.applicationId) {
+        rec('PASS', {
+          httpStatus: res.status,
+          durationMs,
+          message: `Created application ${json.applicationId}`,
+        });
+      } else {
+        rec('FAIL', {
+          httpStatus: res.status,
+          durationMs,
+          message: `Expected 201 Created, got ${res.status}`,
+        });
+      }
     }
-    const email = `smoke.lbw74.${Date.now()}@example.com`;
-    const { res, durationMs } = await runner.request('/api/volunteer', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Origin: baseOrigin,
-      },
-      body: JSON.stringify({
-        fullName: 'Smoke Test Applicant',
-        email,
-        phoneNumber: '+94 77 000 0000',
-        areaOfInterest: 'Vision Care & Healthcare',
-        motivationStatement: 'Automated LBW-74 smoke test submission (safe to delete).',
-      }),
-    });
-    const json = await res.json().catch(() => null);
-    if (res.status === 201 && json?.success && json?.applicationId) {
-      rec('PASS', { httpStatus: res.status, durationMs, message: `Created application ${json.applicationId}` });
-    } else {
-      rec('FAIL', { httpStatus: res.status, durationMs, message: `Expected 201 Created, got ${res.status}` });
-    }
-  });
+  );
 
   const adminEmail = process.env.SMOKE_ADMIN_EMAIL;
   const adminPassword = process.env.SMOKE_ADMIN_PASSWORD;
 
-  await runner.runCheck('SMK-AUTH-07', 'Auth & RBAC', 'Authenticated admin login, CSV export & logout flow', async (rec) => {
-    if (!adminEmail || !adminPassword) {
-      rec('SKIP', { message: 'Set SMOKE_ADMIN_EMAIL and SMOKE_ADMIN_PASSWORD to execute authenticated CMS smoke flow' });
-      return;
-    }
+  await runner.runCheck(
+    'SMK-AUTH-07',
+    'Auth & RBAC',
+    'Authenticated admin login, CSV export & logout flow',
+    async (rec) => {
+      if (!adminEmail || !adminPassword) {
+        rec('SKIP', {
+          message:
+            'Set SMOKE_ADMIN_EMAIL and SMOKE_ADMIN_PASSWORD to execute authenticated CMS smoke flow',
+        });
+        return;
+      }
 
-    const loginCall = await runner.request('/api/admin/auth/login', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Origin: baseOrigin,
-      },
-      body: JSON.stringify({ email: adminEmail, password: adminPassword }),
-    });
-
-    if (loginCall.res.status !== 200) {
-      rec('FAIL', {
-        httpStatus: loginCall.res.status,
-        durationMs: loginCall.durationMs,
-        message: `Admin login failed with status ${loginCall.res.status}`,
+      const loginCall = await runner.request('/api/admin/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: baseOrigin,
+        },
+        body: JSON.stringify({ email: adminEmail, password: adminPassword }),
       });
-      return;
-    }
 
-    const rawSetCookie = loginCall.res.headers.get('set-cookie') || '';
-    const cookiePair = rawSetCookie.split(';')[0];
-    const loginJson = await loginCall.res.json().catch(() => null);
-    const authHeaders = cookiePair
-      ? { Cookie: cookiePair }
-      : loginJson?.token
-        ? { Authorization: `Bearer ${loginJson.token}` }
-        : {};
+      if (loginCall.res.status !== 200) {
+        rec('FAIL', {
+          httpStatus: loginCall.res.status,
+          durationMs: loginCall.durationMs,
+          message: `Admin login failed with status ${loginCall.res.status}`,
+        });
+        return;
+      }
 
-    const exportCall = await runner.request('/api/admin/submissions/export', { headers: authHeaders });
-    const contentType = exportCall.res.headers.get('content-type') || '';
-    if (exportCall.res.status !== 200 || !contentType.includes('text/csv')) {
-      rec('FAIL', {
-        httpStatus: exportCall.res.status,
-        durationMs: loginCall.durationMs + exportCall.durationMs,
-        message: `CSV export failed: status=${exportCall.res.status}, content-type=${contentType}`,
+      const rawSetCookie = loginCall.res.headers.get('set-cookie') || '';
+      const cookiePair = rawSetCookie.split(';')[0];
+      const loginJson = await loginCall.res.json().catch(() => null);
+      const authHeaders = cookiePair
+        ? { Cookie: cookiePair }
+        : loginJson?.token
+          ? { Authorization: `Bearer ${loginJson.token}` }
+          : {};
+
+      const exportCall = await runner.request('/api/admin/submissions/export', {
+        headers: authHeaders,
       });
-      return;
-    }
+      const contentType = exportCall.res.headers.get('content-type') || '';
+      if (exportCall.res.status !== 200 || !contentType.includes('text/csv')) {
+        rec('FAIL', {
+          httpStatus: exportCall.res.status,
+          durationMs: loginCall.durationMs + exportCall.durationMs,
+          message: `CSV export failed: status=${exportCall.res.status}, content-type=${contentType}`,
+        });
+        return;
+      }
 
-    const logoutCall = await runner.request('/api/admin/auth/logout', {
-      method: 'POST',
-      headers: {
-        Origin: baseOrigin,
-        ...authHeaders,
-      },
-    });
-    if (logoutCall.res.status !== 200) {
-      rec('FAIL', {
-        httpStatus: logoutCall.res.status,
+      const logoutCall = await runner.request('/api/admin/auth/logout', {
+        method: 'POST',
+        headers: {
+          Origin: baseOrigin,
+          ...authHeaders,
+        },
+      });
+      if (logoutCall.res.status !== 200) {
+        rec('FAIL', {
+          httpStatus: logoutCall.res.status,
+          durationMs: loginCall.durationMs + exportCall.durationMs + logoutCall.durationMs,
+          message: `Admin logout failed with status ${logoutCall.res.status}`,
+        });
+        return;
+      }
+
+      rec('PASS', {
+        httpStatus: 200,
         durationMs: loginCall.durationMs + exportCall.durationMs + logoutCall.durationMs,
-        message: `Admin logout failed with status ${logoutCall.res.status}`,
+        message: 'Login -> CSV export (text/csv) -> Logout succeeded',
       });
-      return;
     }
-
-    rec('PASS', {
-      httpStatus: 200,
-      durationMs: loginCall.durationMs + exportCall.durationMs + logoutCall.durationMs,
-      message: 'Login -> CSV export (text/csv) -> Logout succeeded',
-    });
-  });
+  );
 
   // ── 8. Explicitly Track Pending Cross-Ticket Checks ────────────────────────
-  runner.record('SMK-MED-01', 'External Integrations', 'Live Cloudinary image upload & deletion', 'SKIP', {
-    message: 'Pending live Cloudinary credentials & LBW-47 merge on Dev',
-  });
-  runner.record('SMK-EML-01', 'External Integrations', 'Notification email delivery on submission', 'SKIP', {
-    message: 'Pending LBW-61 implementation & LBW-73 verified Resend domain (SPF/DKIM)',
-  });
+  runner.record(
+    'SMK-MED-01',
+    'External Integrations',
+    'Live Cloudinary image upload & deletion',
+    'SKIP',
+    {
+      message: 'Pending live Cloudinary credentials & LBW-47 merge on Dev',
+    }
+  );
+  runner.record(
+    'SMK-EML-01',
+    'External Integrations',
+    'Notification email delivery on submission',
+    'SKIP',
+    {
+      message: 'Pending LBW-61 implementation & LBW-73 verified Resend domain (SPF/DKIM)',
+    }
+  );
 
   const report = runner.summary();
   console.log(

@@ -38,7 +38,11 @@ describe('Rich-Text Editor & Allow-List Sanitization Suite [LBW-82]', () => {
       assert.ok(clean.includes('<blockquote>We Serve.</blockquote>'));
       assert.ok(clean.includes('href="https://lionsclubbalangoda.org"'));
       assert.ok(clean.includes('rel="noopener noreferrer"'));
-      assert.ok(clean.includes('<img src="https://res.cloudinary.com/demo/image/upload/v1/camp.jpg" alt="Eye camp" loading="lazy" />'));
+      assert.ok(
+        clean.includes(
+          '<img src="https://res.cloudinary.com/demo/image/upload/v1/camp.jpg" alt="Eye camp" loading="lazy" />'
+        )
+      );
     });
 
     it('strips scripts, SVGs, iframes, styles, and disallowed tags', () => {
@@ -70,7 +74,9 @@ describe('Rich-Text Editor & Allow-List Sanitization Suite [LBW-82]', () => {
       assert.ok(!badLink.toLowerCase().includes('javascript:'));
       assert.ok(!badLink.toLowerCase().includes('onclick'));
 
-      const badImg = sanitizeHtml('<img src="data:image/svg+xml,<svg onload=alert(1)>" onerror="alert(2)" />');
+      const badImg = sanitizeHtml(
+        '<img src="data:image/svg+xml,<svg onload=alert(1)>" onerror="alert(2)" />'
+      );
       assert.strictEqual(badImg, '');
 
       const protoRel = sanitizeHtml('<a href="//evil.example/phish">Phish</a>');
@@ -90,7 +96,13 @@ describe('Rich-Text Editor & Allow-List Sanitization Suite [LBW-82]', () => {
 
   describe('AC1 & AC4: WYSIWYG Editor Component & CMS Integration', () => {
     it('RichTextEditor provides toolbar controls for headings, bold, italic, lists, links, and images', () => {
-      const editorPath = path.join(process.cwd(), 'src', 'components', 'admin', 'RichTextEditor.tsx');
+      const editorPath = path.join(
+        process.cwd(),
+        'src',
+        'components',
+        'admin',
+        'RichTextEditor.tsx'
+      );
       assert.ok(fs.existsSync(editorPath), 'RichTextEditor.tsx must exist');
       const content = fs.readFileSync(editorPath, 'utf8');
 

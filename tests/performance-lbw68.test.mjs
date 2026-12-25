@@ -30,7 +30,10 @@ describe('Performance & Optimisation Test Suite [LBW-68 / NFR-01]', () => {
       content.includes('public, max-age=31536000, immutable'),
       'Static bundles must be cached immutably for 1 year'
     );
-    assert.ok(content.includes('stale-while-revalidate'), 'Public media assets should use SWR caching');
+    assert.ok(
+      content.includes('stale-while-revalidate'),
+      'Public media assets should use SWR caching'
+    );
   });
 
   it('root layout configures font-display swap for Google fonts to prevent FOIT', () => {

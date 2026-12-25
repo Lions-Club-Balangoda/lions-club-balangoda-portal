@@ -248,9 +248,9 @@ export function initSchema(db: DatabaseSync) {
   `);
 
   // Safe idempotent migration for existing SQLite databases created prior to LBW-64
-  const volunteerColumns = db
-    .prepare('PRAGMA table_info(volunteer_applications)')
-    .all() as Array<{ name: string }>;
+  const volunteerColumns = db.prepare('PRAGMA table_info(volunteer_applications)').all() as Array<{
+    name: string;
+  }>;
   const existingVolCols = new Set(volunteerColumns.map((col) => col.name));
 
   if (!existingVolCols.has('privacy_consent')) {

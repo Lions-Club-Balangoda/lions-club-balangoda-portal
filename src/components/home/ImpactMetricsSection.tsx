@@ -17,13 +17,7 @@ function getGridClassForCount(count: number): string {
   return 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6';
 }
 
-function MetricCard({
-  metric,
-  cardCount,
-}: {
-  metric: VerifiedImpactStatistic;
-  cardCount: number;
-}) {
+function MetricCard({ metric, cardCount }: { metric: VerifiedImpactStatistic; cardCount: number }) {
   const formattedValue = formatImpactStatisticValue(metric.value, metric.prefix, metric.suffix);
   const counterTypographyClass = getCounterTypographyClass(formattedValue, cardCount);
   const labelId = `metric-label-${metric.key}`;
@@ -44,10 +38,7 @@ function MetricCard({
         />
       </span>
       <div className="my-3 h-0.5 w-10 rounded-full bg-[#F5B800]" aria-hidden="true" />
-      <h3
-        id={labelId}
-        className="text-sm sm:text-base font-bold text-slate-900 dark:text-white"
-      >
+      <h3 id={labelId} className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
         {metric.label}
       </h3>
       {metric.provenance.reportingPeriod && (

@@ -31,8 +31,7 @@ export function HeroSection() {
             id="hero-heading"
             className="text-4xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.08] text-white"
           >
-            Lions Club of{' '}
-            <span className="block text-[#F5B800] mt-1">Balangoda</span>
+            Lions Club of <span className="block text-[#F5B800] mt-1">Balangoda</span>
           </h1>
 
           {/* Motto & concise purpose */}

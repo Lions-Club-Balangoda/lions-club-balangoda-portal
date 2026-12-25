@@ -82,7 +82,9 @@ export function PrivacyConsentField({
           <dd className="inline">{notice.whyWeCollect}</dd>
         </div>
         <div>
-          <dt className="inline font-semibold text-zinc-800 dark:text-zinc-100">Who can see it: </dt>
+          <dt className="inline font-semibold text-zinc-800 dark:text-zinc-100">
+            Who can see it:{' '}
+          </dt>
           <dd className="inline">{notice.whoCanSeeIt}</dd>
         </div>
         <div>

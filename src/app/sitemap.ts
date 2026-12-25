@@ -42,7 +42,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   let projectEntries: MetadataRoute.Sitemap = [];
   try {
-    const publishedProjects = getPublishedProjects().filter((p) => p.status === 'PUBLISHED' && p.slug);
+    const publishedProjects = getPublishedProjects().filter(
+      (p) => p.status === 'PUBLISHED' && p.slug
+    );
     projectEntries = publishedProjects.map((project) => ({
       url: buildCanonicalUrl(`/projects/${encodeURIComponent(project.slug)}`),
       lastModified: project.updatedAt ? new Date(project.updatedAt) : now,
@@ -55,7 +57,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   let newsEntries: MetadataRoute.Sitemap = [];
   try {
-    const publishedNews = getPublishedNewsFromDb().filter((n) => n.status === 'PUBLISHED' && n.slug);
+    const publishedNews = getPublishedNewsFromDb().filter(
+      (n) => n.status === 'PUBLISHED' && n.slug
+    );
     newsEntries = publishedNews.map((article) => ({
       url: buildCanonicalUrl(`/news/${encodeURIComponent(article.slug)}`),
       lastModified: article.updatedAt ? new Date(article.updatedAt) : now,

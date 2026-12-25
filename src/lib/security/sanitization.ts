@@ -59,7 +59,8 @@ function escapeAttrValue(value: string): string {
 
 function extractAttributes(rawAttrs: string): Record<string, string> {
   const attrs: Record<string, string> = {};
-  const attrRegex = /([a-zA-Z_:][a-zA-Z0-9_.:-]*)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  const attrRegex =
+    /([a-zA-Z_:][a-zA-Z0-9_.:-]*)\s*(?:=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
   let match: RegExpExecArray | null;
   while ((match = attrRegex.exec(rawAttrs)) !== null) {
     const key = match[1].toLowerCase();
@@ -84,10 +85,7 @@ export function sanitizeHtml(rawHtml: string): string {
   // 1. Remove dangerous blocks together with their inner contents
   const blockedContentTags =
     'script|style|iframe|object|embed|applet|svg|math|noscript|template|textarea|title';
-  const blockRegex = new RegExp(
-    `<(${blockedContentTags})\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>`,
-    'gi'
-  );
+  const blockRegex = new RegExp(`<(${blockedContentTags})\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>`, 'gi');
   sanitized = sanitized.replace(blockRegex, '');
   // Also strip self-closing or unclosed instances of blocked tags
   const strayBlockRegex = new RegExp(`<\\/?(${blockedContentTags})\\b[^>]*>`, 'gi');
@@ -97,40 +95,44 @@ export function sanitizeHtml(rawHtml: string): string {
   sanitized = sanitized.replace(/<!--[\s\S]*?-->/g, '');
 
   // 3. Enforce strict allow-list on all remaining HTML tags and attributes
-  sanitized = sanitized.replace(/<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g, (_full, slash, tag, rawAttrs) => {
-    const lowerTag = String(tag).toLowerCase();
-    if (!ALLOWED_RICH_TEXT_TAGS.has(lowerTag)) {
-      return '';
-    }
-
-    if (slash) {
-      return VOID_TAGS.has(lowerTag) ? '' : `</${lowerTag}>`;
-    }
-
-    if (lowerTag === 'br') {
-      return '<br />';
-    }
-
-    if (lowerTag === 'a') {
-      const attrs = extractAttributes(String(rawAttrs || ''));
-      const href = attrs.href && isSafeUrl(attrs.href, true) ? escapeAttrValue(attrs.href.trim()) : '#';
-      const targetPart = attrs.target === '_blank' ? ' target="_blank"' : '';
-      return `<a href="${href}"${targetPart} rel="noopener noreferrer">`;
-    }
-
-    if (lowerTag === 'img') {
-      const attrs = extractAttributes(String(rawAttrs || ''));
-      if (!attrs.src || !isSafeUrl(attrs.src, false)) {
+  sanitized = sanitized.replace(
+    /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b([^>]*)>/g,
+    (_full, slash, tag, rawAttrs) => {
+      const lowerTag = String(tag).toLowerCase();
+      if (!ALLOWED_RICH_TEXT_TAGS.has(lowerTag)) {
         return '';
       }
-      const src = escapeAttrValue(attrs.src.trim());
-      const alt = escapeAttrValue((attrs.alt || '').trim());
-      return `<img src="${src}" alt="${alt}" loading="lazy" />`;
-    }
 
-    // All other allowed tags carry zero attributes
-    return `<${lowerTag}>`;
-  });
+      if (slash) {
+        return VOID_TAGS.has(lowerTag) ? '' : `</${lowerTag}>`;
+      }
+
+      if (lowerTag === 'br') {
+        return '<br />';
+      }
+
+      if (lowerTag === 'a') {
+        const attrs = extractAttributes(String(rawAttrs || ''));
+        const href =
+          attrs.href && isSafeUrl(attrs.href, true) ? escapeAttrValue(attrs.href.trim()) : '#';
+        const targetPart = attrs.target === '_blank' ? ' target="_blank"' : '';
+        return `<a href="${href}"${targetPart} rel="noopener noreferrer">`;
+      }
+
+      if (lowerTag === 'img') {
+        const attrs = extractAttributes(String(rawAttrs || ''));
+        if (!attrs.src || !isSafeUrl(attrs.src, false)) {
+          return '';
+        }
+        const src = escapeAttrValue(attrs.src.trim());
+        const alt = escapeAttrValue((attrs.alt || '').trim());
+        return `<img src="${src}" alt="${alt}" loading="lazy" />`;
+      }
+
+      // All other allowed tags carry zero attributes
+      return `<${lowerTag}>`;
+    }
+  );
 
   return sanitized.trim();
 }

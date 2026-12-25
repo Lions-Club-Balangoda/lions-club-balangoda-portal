@@ -195,7 +195,9 @@ export function getVolunteerApplications(limit = 50, offset = 0): VolunteerAppli
     LIMIT ? OFFSET ?
   `
     )
-    .all(limit, offset) as Array<Omit<VolunteerApplicationRecord, 'privacyConsent'> & { privacyConsent: number | boolean }>;
+    .all(limit, offset) as Array<
+    Omit<VolunteerApplicationRecord, 'privacyConsent'> & { privacyConsent: number | boolean }
+  >;
 
   return rows.map((row) => ({
     ...row,

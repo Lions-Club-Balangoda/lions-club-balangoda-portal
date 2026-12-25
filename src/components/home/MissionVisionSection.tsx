@@ -24,8 +24,8 @@ export function MissionVisionSection() {
                 &ldquo;{CLUB_MISSION_VISION.mission}&rdquo;
               </blockquote>
               <p className="relative mt-4 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                Empowerment through direct humanitarian action across Balangoda, uniting
-                volunteers, medical professionals, and educators.
+                Empowerment through direct humanitarian action across Balangoda, uniting volunteers,
+                medical professionals, and educators.
               </p>
             </div>
 
@@ -58,15 +58,13 @@ export function MissionVisionSection() {
               className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-[1.12] text-slate-900 dark:text-white"
             >
               Our Journey Through{' '}
-              <span className="italic text-[#7A0000] dark:text-[#F5B800]">
-                Collective Service
-              </span>
+              <span className="italic text-[#7A0000] dark:text-[#F5B800]">Collective Service</span>
             </h2>
             <div className="h-1 w-14 rounded-full bg-[#F5B800]" aria-hidden="true" />
 
             <p className="border-l-2 border-[#F5B800] pl-5 text-base text-slate-600 dark:text-slate-300 leading-relaxed italic">
-              Guided by over a century of Lions Clubs International service and firmly rooted in
-              the immediate humanitarian priorities of the Balangoda region in District 306.
+              Guided by over a century of Lions Clubs International service and firmly rooted in the
+              immediate humanitarian priorities of the Balangoda region in District 306.
             </p>
 
             {/* 3 Minimal Pillars */}

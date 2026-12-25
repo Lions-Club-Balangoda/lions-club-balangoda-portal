@@ -65,7 +65,10 @@ export function RichTextEditor({
 
   const handleInsertLink = () => {
     if (disabled || showSource) return;
-    const rawUrl = window.prompt('Enter link URL (https://..., http://..., or mailto:...):', 'https://');
+    const rawUrl = window.prompt(
+      'Enter link URL (https://..., http://..., or mailto:...):',
+      'https://'
+    );
     if (!rawUrl) return;
     if (!isSafeInputUrl(rawUrl, true)) {
       window.alert('Please enter a valid https://, http://, mailto:, or relative / URL.');
@@ -82,7 +85,8 @@ export function RichTextEditor({
       window.alert('Please enter a valid https://, http://, or relative / image URL.');
       return;
     }
-    const altText = window.prompt('Enter short image description (alt text for accessibility):', '') || '';
+    const altText =
+      window.prompt('Enter short image description (alt text for accessibility):', '') || '';
     const safeImgHtml = sanitizeHtml(`<img src="${rawUrl.trim()}" alt="${altText.trim()}" />`);
     if (safeImgHtml) {
       runCommand('insertHTML', safeImgHtml);

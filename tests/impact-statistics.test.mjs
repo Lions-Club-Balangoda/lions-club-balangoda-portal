@@ -649,14 +649,14 @@ describe('Verified Impact Statistics Phase 2 [LBW-57]', () => {
       assert.ok(!pageSrc.includes('force-dynamic'), 'Must not use dynamic = force-dynamic');
       assert.ok(!pageSrc.includes('IMPACT_METRICS'));
 
-      // Verify preserved section ordering
+      // Verify redesigned section ordering
       const heroIdx = pageSrc.indexOf('<HeroSection');
+      const missionIdx = pageSrc.indexOf('<MissionVisionSection');
       const impactIdx = pageSrc.indexOf('<VerifiedImpactMetricsLoader');
       const pillarsIdx = pageSrc.indexOf('<ServicePillarsSection');
-      const missionIdx = pageSrc.indexOf('<MissionVisionSection');
       const historyIdx = pageSrc.indexOf('<HistorySection');
-      assert.ok(heroIdx > -1 && heroIdx < impactIdx);
-      assert.ok(impactIdx < pillarsIdx && pillarsIdx < missionIdx && missionIdx < historyIdx);
+      assert.ok(heroIdx > -1 && heroIdx < missionIdx);
+      assert.ok(missionIdx < impactIdx && impactIdx < pillarsIdx && pillarsIdx < historyIdx);
     });
 
     it('ImpactMetricsSection hides empty dataset, adapts responsive grid 360px-1920px, and shields internal source references', () => {
@@ -666,7 +666,6 @@ describe('Verified Impact Statistics Phase 2 [LBW-57]', () => {
       assert.ok(sectionSrc.includes('return null;'));
       assert.ok(!sectionSrc.includes('IMPACT_METRICS'));
       assert.ok(sectionSrc.includes('formatImpactStatisticValue'));
-      assert.ok(sectionSrc.includes('resolveImpactIconEmoji'));
       assert.ok(sectionSrc.includes('getCounterTypographyClass'));
       assert.ok(sectionSrc.includes('reportingPeriod'));
       assert.ok(

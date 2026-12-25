@@ -5,10 +5,7 @@ import { CLUB_CONTACT_INFO } from '../../data/navigation';
 
 export function HistorySection() {
   return (
-    <section
-      aria-labelledby="history-heading"
-      className="py-20 sm:py-24 bg-[#7A0000] text-white"
-    >
+    <section aria-labelledby="history-heading" className="py-20 sm:py-24 bg-[#7A0000] text-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           {/* Left Column: Narrative */}
