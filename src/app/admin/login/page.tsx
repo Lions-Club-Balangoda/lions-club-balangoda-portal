@@ -4,10 +4,25 @@ import React, { useState, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 
+function sanitizeAdminRedirect(rawRedirect: string | null): string {
+  if (!rawRedirect) return '/admin';
+  const trimmed = rawRedirect.trim();
+  // Allow only relative internal /admin paths (reject protocol-relative //, backslashes, or external URLs)
+  if (
+    !trimmed.startsWith('/admin') ||
+    trimmed.startsWith('//') ||
+    trimmed.includes('\\') ||
+    trimmed.includes('://')
+  ) {
+    return '/admin';
+  }
+  return trimmed;
+}
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectPath = searchParams.get('redirect') || '/admin';
+  const redirectPath = sanitizeAdminRedirect(searchParams.get('redirect'));
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -136,7 +151,13 @@ function LoginForm() {
         </button>
       </form>
 
-      <div className="mt-8 pt-6 border-t border-zinc-100 dark:border-zinc-800 text-center text-xs text-zinc-500">
+      <div className="mt-8 pt-6 border-t border-zinc-100 dark:border-zinc-800 flex flex-col gap-2 text-center text-xs text-zinc-500">
+        <Link
+          href="/admin/forgot-password"
+          className="font-medium text-blue-900 hover:text-blue-700 dark:text-amber-400 hover:underline"
+        >
+          Forgot your password?
+        </Link>
         <Link
           href="/"
           className="font-medium text-blue-900 hover:text-blue-700 dark:text-blue-400 hover:underline"

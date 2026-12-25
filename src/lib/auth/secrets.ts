@@ -13,14 +13,68 @@
  * Under NO circumstances should any of these ever be prefixed with NEXT_PUBLIC_
  * or included in any client-side JavaScript bundles.
  */
+import crypto from 'node:crypto';
+
 export const REQUIRED_SERVER_SECRETS = [
   'DATABASE_URL',
   'NEXTAUTH_SECRET',
   'CLOUDINARY_API_SECRET',
+  'RESEND_API_KEY',
   'SMTP_PASSWORD',
 ] as const;
 
-export const OPTIONAL_SERVER_SECRETS = ['DB_PASSWORD', 'CLOUDINARY_API_KEY', 'SMTP_USER'] as const;
+export const ACTIVE_PRODUCTION_SECRETS = [
+  'NEXTAUTH_SECRET',
+  'CLOUDINARY_API_SECRET',
+  'RESEND_API_KEY',
+] as const;
+
+export const OPTIONAL_SERVER_SECRETS = [
+  'DATABASE_URL',
+  'DB_PASSWORD',
+  'CLOUDINARY_API_KEY',
+  'SMTP_USER',
+  'SMTP_PASSWORD',
+  'RATE_LIMIT_LOG_HMAC_KEY',
+  'SUPABASE_SECRET_KEY',
+  'SUPABASE_SERVICE_ROLE_KEY',
+] as const;
+
+/**
+ * SHA-256 digests of legacy hardcoded development/CI fallback secrets.
+ * Stored as digests so known insecure strings are rejected without embedding them in source.
+ */
+const LEGACY_INSECURE_AUTH_SECRET_DIGESTS = new Set([
+  '6f9a105c40aaaf2c4d2c762b6ab9c6fe050576880e4680eda913870f33053624',
+  '2071ea3ae71a05b537b9f5e161f4b1b8a8d412313230ec7cd6a26f4f87dde633',
+]);
+
+export function isKnownInsecureAuthSecret(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  const digest = crypto.createHash('sha256').update(trimmed).digest('hex');
+  return LEGACY_INSECURE_AUTH_SECRET_DIGESTS.has(digest);
+}
+
+export function validateAuthSigningSecret(value: string | undefined): {
+  valid: boolean;
+  reason?: string;
+} {
+  if (!value || !value.trim()) {
+    return { valid: false, reason: 'NEXTAUTH_SECRET is missing.' };
+  }
+  const trimmed = value.trim();
+  if (isPlaceholderSecret(trimmed)) {
+    return { valid: false, reason: 'NEXTAUTH_SECRET uses an insecure placeholder value.' };
+  }
+  if (isKnownInsecureAuthSecret(trimmed)) {
+    return { valid: false, reason: 'NEXTAUTH_SECRET uses a banned legacy fallback secret.' };
+  }
+  if (trimmed.length < 32) {
+    return { valid: false, reason: 'NEXTAUTH_SECRET must be at least 32 characters long.' };
+  }
+  return { valid: true };
+}
 
 /**
  * Keywords indicating sensitive secret material.
@@ -111,7 +165,7 @@ export function validateEnvironmentSecrets(): {
   const warnings: string[] = [];
   const isProduction = process.env.NODE_ENV === 'production';
 
-  for (const key of REQUIRED_SERVER_SECRETS) {
+  for (const key of ACTIVE_PRODUCTION_SECRETS) {
     const val = process.env[key];
     if (!val) {
       if (isProduction) {
@@ -128,10 +182,14 @@ export function validateEnvironmentSecrets(): {
     }
   }
 
-  // Verify NEXTAUTH_SECRET strength in production (must be >= 32 characters)
-  const authSecret = process.env.NEXTAUTH_SECRET;
-  if (authSecret && isProduction && authSecret.length < 32) {
-    missing.push('NEXTAUTH_SECRET (insufficient entropy: must be at least 32 characters)');
+  // Verify NEXTAUTH_SECRET strength and reject legacy defaults
+  const authSecretCheck = validateAuthSigningSecret(process.env.NEXTAUTH_SECRET);
+  if (process.env.NEXTAUTH_SECRET && !authSecretCheck.valid) {
+    if (isProduction) {
+      missing.push(authSecretCheck.reason || 'NEXTAUTH_SECRET is invalid');
+    } else {
+      warnings.push(authSecretCheck.reason || 'NEXTAUTH_SECRET is invalid');
+    }
   }
 
   return {
