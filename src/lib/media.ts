@@ -49,8 +49,10 @@ export function getMediaStorageConfig(): {
   const apiSecret = process.env.CLOUDINARY_API_SECRET?.trim() || '';
 
   const isConfigured = Boolean(cloudName && apiKey && apiSecret);
+  const isProduction = process.env.NODE_ENV === 'production';
   const isStagingFallback =
-    !isConfigured || process.env.NODE_ENV === 'test' || process.env.NODE_ENV === 'development';
+    !isProduction &&
+    (!isConfigured || process.env.NODE_ENV === 'test' || process.env.NODE_ENV === 'development');
 
   return {
     configured: isConfigured,
@@ -230,6 +232,12 @@ export async function uploadMediaAsset(
   }
 
   const config = getMediaStorageConfig();
+  if (process.env.NODE_ENV === 'production' && !config.configured) {
+    return {
+      success: false,
+      error: 'Media storage credentials are not configured for production.',
+    };
+  }
   const folder = options.folder
     ? options.folder.replace(/[^a-zA-Z0-9_-]/g, '_')
     : 'lions-balangoda';
@@ -349,4 +357,72 @@ export async function uploadMediaAsset(
     height: stagingAsset.height || 800,
     bytes: fileBuffer.length,
   };
+}
+
+/**
+ * Deletes an uploaded media asset from Cloudinary (or deterministic staging adapter).
+ * Used for explicit asset removal and rollback when DB persistence fails (LBW-47).
+ */
+export async function deleteMediaAsset(
+  publicId: string
+): Promise<{ success: boolean; error?: string }> {
+  if (!publicId || typeof publicId !== 'string' || !publicId.trim()) {
+    return { success: false, error: 'Media publicId is required for deletion.' };
+  }
+
+  const cleanPublicId = publicId.trim();
+  const config = getMediaStorageConfig();
+
+  if (process.env.NODE_ENV === 'production' && !config.configured) {
+    return {
+      success: false,
+      error: 'Media storage credentials are not configured for production.',
+    };
+  }
+
+  if (config.configured && !config.isStagingFallback) {
+    try {
+      const timestamp = Math.floor(Date.now() / 1000);
+      const signatureString = `public_id=${cleanPublicId}&timestamp=${timestamp}${process.env.CLOUDINARY_API_SECRET}`;
+      const signature = crypto.createHash('sha1').update(signatureString).digest('hex');
+
+      const formData = new FormData();
+      formData.append('public_id', cleanPublicId);
+      formData.append('api_key', process.env.CLOUDINARY_API_KEY || '');
+      formData.append('timestamp', timestamp.toString());
+      formData.append('signature', signature);
+
+      const response = await fetch(
+        `https://api.cloudinary.com/v1_1/${config.cloudName}/image/destroy`,
+        {
+          method: 'POST',
+          body: formData,
+        }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text().catch(() => '');
+        return {
+          success: false,
+          error: `Cloudinary delete failed: ${response.statusText}${errorText ? ` (${errorText})` : ''}`,
+        };
+      }
+
+      const data = (await response.json().catch(() => ({}))) as { result?: string };
+      if (data.result && data.result !== 'ok' && data.result !== 'not found') {
+        return {
+          success: false,
+          error: `Cloudinary delete returned unexpected result: ${data.result}`,
+        };
+      }
+
+      return { success: true };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Unknown delete error';
+      return { success: false, error: `Delete request error: ${msg}` };
+    }
+  }
+
+  // Staging / Test Adapter (deterministic offline cleanup)
+  return { success: true };
 }

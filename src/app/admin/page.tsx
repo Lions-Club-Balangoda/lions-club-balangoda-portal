@@ -240,12 +240,13 @@ export default function AdminDashboardPage() {
 
   const handleSignOut = async () => {
     try {
-      await fetch('/api/admin/auth/logout', { method: 'POST' });
+      const res = await fetch('/api/admin/auth/logout', { method: 'POST' });
+      if (!res.ok) return;
+      router.push('/');
+      router.refresh();
     } catch {
-      // ignore
+      // Do not report or redirect on failed server-side logout
     }
-    router.push('/admin/login');
-    router.refresh();
   };
 
   if (isLoadingAuth) {

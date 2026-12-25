@@ -19,12 +19,25 @@
 
 import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+
+const ORIGINAL_NEXTAUTH_SECRET = process.env.NEXTAUTH_SECRET;
+before(() => {
+  process.env.NEXTAUTH_SECRET = 'test-only-projects-cms-signing-secret-at-least-32-chars!';
+});
+after(() => {
+  if (ORIGINAL_NEXTAUTH_SECRET === undefined) {
+    delete process.env.NEXTAUTH_SECRET;
+  } else {
+    process.env.NEXTAUTH_SECRET = ORIGINAL_NEXTAUTH_SECRET;
+  }
+});
 import fs from 'node:fs';
 import path from 'node:path';
 
 import { createTestDatabase } from '../src/lib/db.ts';
 import { hashPassword } from '../src/lib/auth/password.ts';
 import { createSessionToken, setAuthDatabase } from '../src/lib/auth/session.ts';
+import { getRevocationStore, setSharedRevocationStore } from '../src/lib/auth/revocation.ts';
 import {
   createProject,
   updateProject,
@@ -1161,6 +1174,7 @@ describe('LBW-44 Projects CMS: Backend Validation & API Enforcement Test Suite',
 
     it('TC-TX-005: API routes hide raw SQL errors in both development and production modes', async () => {
       const originalNodeEnv = process.env.NODE_ENV;
+      setSharedRevocationStore(getRevocationStore());
       const brokenDb = createTestDatabase();
       // Drop projects table to trigger a raw SQLite error during query execution
       brokenDb.exec('DROP TABLE projects;');
@@ -1187,6 +1201,7 @@ describe('LBW-44 Projects CMS: Backend Validation & API Enforcement Test Suite',
         }
       } finally {
         process.env.NODE_ENV = originalNodeEnv;
+        setSharedRevocationStore(null);
         setProjectsDatabase(testDb);
         brokenDb.close();
       }
