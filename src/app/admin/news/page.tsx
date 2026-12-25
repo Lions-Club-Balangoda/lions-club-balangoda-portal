@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { UserRole } from '../../../types/rbac';
 import type { NewsItem } from '../../../types/news';
+import { isNewsItemExpired } from '../../../lib/news';
 import { AdminSidebar } from '../../../components/admin/AdminSidebar';
 import { AdminHeader } from '../../../components/admin/AdminHeader';
 import { PlusIcon } from '../../../components/admin/AdminIcons';
@@ -500,26 +501,43 @@ export default function AdminNewsListPage() {
 
                         {/* Status Badge */}
                         <td className="py-4 px-4 whitespace-nowrap">
-                          {item.status === 'PUBLISHED' ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900">
-                              ● Published
-                            </span>
-                          ) : item.status === 'DRAFT' ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900">
-                              ● Draft
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-400">
-                              ● Archived
-                            </span>
-                          )}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {item.status === 'PUBLISHED' ? (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900">
+                                ● Published
+                              </span>
+                            ) : item.status === 'DRAFT' ? (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900">
+                                ● Draft
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-400">
+                                ● Archived
+                              </span>
+                            )}
+                            {item.expireDate && isNewsItemExpired(item) && (
+                              <span
+                                title={`Expired on ${new Date(item.expireDate).toLocaleDateString()}`}
+                                className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900"
+                              >
+                                Expired
+                              </span>
+                            )}
+                          </div>
                         </td>
 
                         {/* Published Date */}
                         <td className="py-4 px-4 whitespace-nowrap text-xs text-zinc-500 dark:text-zinc-400">
-                          {item.publishedAt
-                            ? new Date(item.publishedAt).toLocaleDateString()
-                            : 'Unpublished'}
+                          <div>
+                            {item.publishedAt
+                              ? new Date(item.publishedAt).toLocaleDateString()
+                              : 'Unpublished'}
+                          </div>
+                          {item.expireDate && !isNewsItemExpired(item) && (
+                            <div className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                              Expires {new Date(item.expireDate).toLocaleDateString()}
+                            </div>
+                          )}
                         </td>
 
                         {/* Row Actions */}
