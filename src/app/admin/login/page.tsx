@@ -151,7 +151,9 @@ function LoginForm() {
 export default function AdminLoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-zinc-50 px-4 py-12 dark:bg-zinc-950">
-      <Suspense fallback={<div className="h-96 w-full max-w-md animate-pulse bg-white rounded-2xl" />}>
+      <Suspense
+        fallback={<div className="h-96 w-full max-w-md animate-pulse bg-white rounded-2xl" />}
+      >
         <LoginForm />
       </Suspense>
     </div>
