@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 import React, { useState, useEffect, useCallback } from 'react';
+import { buildCloudinaryGalleryVariantUrl, getGalleryImageAlt } from '../../lib/gallery-media.ts';
 import type { ProjectGalleryImage } from '../../types/project.ts';
 
 interface ProjectGalleryProps {
@@ -20,6 +21,10 @@ export const ProjectGallery: React.FC<ProjectGalleryProps> = ({ photos = [], pro
   const numPhotos = validPhotos.length;
   const isOpen = lightboxIndex !== null && lightboxIndex >= 0 && lightboxIndex < numPhotos;
   const currentPhoto = isOpen ? validPhotos[lightboxIndex] : null;
+  const currentPhotoAlt =
+    isOpen && currentPhoto && lightboxIndex !== null
+      ? getGalleryImageAlt(currentPhoto, projectTitle, lightboxIndex, numPhotos)
+      : '';
 
   const handleClose = useCallback(() => {
     setLightboxIndex(null);
@@ -88,7 +93,9 @@ export const ProjectGallery: React.FC<ProjectGalleryProps> = ({ photos = [], pro
         className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 w-full max-w-full min-w-0"
       >
         {validPhotos.map((photo, idx) => {
-          const photoCaption = photo.caption || `${projectTitle} activity photo ${idx + 1}`;
+          const photoAlt = getGalleryImageAlt(photo, projectTitle, idx, numPhotos);
+          const thumbnailUrl = buildCloudinaryGalleryVariantUrl(photo.imageUrl, 'thumbnail');
+          const cleanCaption = typeof photo.caption === 'string' ? photo.caption.trim() : '';
           return (
             <figure
               key={photo.id || idx}
@@ -98,24 +105,25 @@ export const ProjectGallery: React.FC<ProjectGalleryProps> = ({ photos = [], pro
               <button
                 type="button"
                 onClick={() => setLightboxIndex(idx)}
-                aria-label={`View enlarged photo: ${photoCaption}`}
-                className="relative aspect-video sm:aspect-[4/3] w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                aria-label={`View enlarged photo: ${photoAlt}`}
+                className="relative aspect-video sm:aspect-[4/3] w-full overflow-hidden bg-zinc-100 dark:bg-zinc-800 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2"
               >
                 <img
-                  src={photo.imageUrl}
-                  alt={photoCaption}
+                  src={thumbnailUrl}
+                  alt={photoAlt}
                   loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  decoding="async"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105 group-focus-within:scale-105"
                 />
-                <div className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/20 flex items-center justify-center">
-                  <span className="opacity-0 group-hover:opacity-100 transition-opacity rounded-full bg-black/70 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
+                <div className="pointer-events-none absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/20 flex items-center justify-center">
+                  <span className="opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity rounded-full bg-black/75 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-sm">
                     🔍 View Full
                   </span>
                 </div>
               </button>
-              {photo.caption && (
-                <figcaption className="p-3 text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed border-t border-zinc-100 dark:border-zinc-800/80">
-                  {photo.caption}
+              {cleanCaption && (
+                <figcaption className="p-3 text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed border-t border-zinc-100 dark:border-zinc-800/80 break-words">
+                  {cleanCaption}
                 </figcaption>
               )}
             </figure>
@@ -158,8 +166,9 @@ export const ProjectGallery: React.FC<ProjectGalleryProps> = ({ photos = [], pro
             <div className="relative flex items-center justify-center w-full overflow-hidden rounded-xl bg-zinc-950 max-h-[75vh]">
               <img
                 data-testid="lightbox-image"
-                src={currentPhoto.imageUrl}
-                alt={currentPhoto.caption || `${projectTitle} photo`}
+                src={buildCloudinaryGalleryVariantUrl(currentPhoto.imageUrl, 'lightbox')}
+                alt={currentPhotoAlt}
+                decoding="async"
                 className="max-h-[75vh] w-auto max-w-full object-contain"
               />
 
