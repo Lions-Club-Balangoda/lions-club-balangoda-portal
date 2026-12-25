@@ -163,15 +163,15 @@ function VolunteerRegistrationForm() {
   }
 
   return (
-    <div className="w-full max-w-2xl bg-[#fffdfa] p-6 sm:p-10 md:p-12 border border-[#e2d8cb] border-t-4 border-t-[#5a1822]">
-      <div className="mb-8 pb-6 border-b border-[#e2d8cb]">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#b08a4e] mb-2">
-          Public Volunteer Intake &middot; Balangoda
-        </p>
-        <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#3e0f16] tracking-tight">
-          Volunteer Registration
+    <div className="w-full max-w-2xl rounded-3xl bg-white p-6 sm:p-10 md:p-12 shadow-xl border border-zinc-100 dark:bg-zinc-900 dark:border-zinc-800">
+      <div className="mb-8">
+        <span className="inline-block rounded-full bg-blue-50 px-3.5 py-1 text-xs font-bold text-blue-900 dark:bg-blue-950 dark:text-amber-300 mb-2">
+          Public Volunteer Intake • Balangoda
+        </span>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white tracking-tight">
+          Volunteer Registration Form
         </h1>
-        <p className="mt-2.5 text-sm text-[#5c5052] leading-relaxed">
+        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
           Fill in your details below to join our humanitarian initiatives. Our club officers will
           reach out to you with upcoming service camps and activities.
         </p>
@@ -367,7 +367,7 @@ function VolunteerRegistrationForm() {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full bg-[#5a1822] px-6 py-4 text-xs font-bold uppercase tracking-[0.14em] text-[#f8f4ee] transition-colors hover:bg-[#73212d] focus:outline-none focus:ring-2 focus:ring-[#b08a4e] focus:ring-offset-2 disabled:opacity-50 flex items-center justify-center gap-2"
+          className="w-full rounded-xl bg-blue-900 px-6 py-4 font-bold text-white shadow-lg transition hover:bg-blue-800 focus:outline-none focus:ring-2 focus:ring-blue-700 focus:ring-offset-2 disabled:opacity-50 flex items-center justify-center gap-2"
         >
           {isLoading ? (
             <>
@@ -385,9 +385,9 @@ function VolunteerRegistrationForm() {
 
 export default function VolunteerPage() {
   return (
-    <div className="min-h-screen bg-[#f8f4ee] py-12 sm:py-16 px-4 sm:px-6 lg:px-8 flex flex-col items-center">
+    <div className="min-h-screen bg-zinc-50 py-12 px-4 sm:px-6 lg:px-8 dark:bg-zinc-950 flex flex-col items-center">
       <Suspense
-        fallback={<div className="h-96 w-full max-w-2xl bg-[#fffdfa] border border-[#e2d8cb] animate-pulse" />}
+        fallback={<div className="h-96 w-full max-w-2xl bg-white rounded-3xl animate-pulse" />}
       >
         <VolunteerRegistrationForm />
       </Suspense>

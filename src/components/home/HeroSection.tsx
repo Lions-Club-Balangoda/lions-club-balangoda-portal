@@ -7,88 +7,100 @@ export function HeroSection() {
   return (
     <section
       aria-labelledby="hero-heading"
-      className="relative bg-[#3e0f16] text-[#f8f4ee] border-b border-[#b08a4e]"
+      className="relative overflow-hidden bg-gradient-to-b from-blue-950 via-blue-900 to-blue-950 text-white py-16 sm:py-24 lg:py-32"
     >
-      {/* Subtle architectural hairline grid (editorial, zero glowing orbs) */}
+      {/* Background glow & decorative accents */}
       <div
-        className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-20 sm:py-28 lg:py-32"
-      >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-end">
-          {/* Primary Editorial Lead */}
-          <div className="lg:col-span-8">
-            <div className="flex items-center gap-4 mb-8">
-              <span className="h-px w-10 bg-[#b08a4e]" aria-hidden="true" />
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#cbb082]">
-                {CLUB_CONTACT_INFO.district} &middot; Balangoda, Sri Lanka
-              </p>
-            </div>
+        className="absolute inset-0 opacity-10 bg-[radial-gradient(#f59e0b_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute -top-40 -right-40 w-96 h-96 rounded-full bg-amber-500/15 blur-3xl pointer-events-none"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute -bottom-40 -left-40 w-96 h-96 rounded-full bg-blue-500/15 blur-3xl pointer-events-none"
+        aria-hidden="true"
+      />
 
-            <h1
-              id="hero-heading"
-              className="font-serif text-4xl sm:text-5xl lg:text-[62px] font-medium tracking-[-0.02em] leading-[1.08] text-[#f8f4ee]"
-            >
-              Quiet, enduring service for the people of{' '}
-              <span className="italic text-[#cbb082]">Balangoda</span>.
-            </h1>
-
-            <p className="mt-7 max-w-2xl text-base sm:text-lg text-[#f8f4ee]/80 leading-relaxed">
-              {CLUB_MISSION_VISION.purpose}
-            </p>
-
-            <div className="mt-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-              <Link
-                href="/projects"
-                className="inline-flex items-center justify-center border border-[#b08a4e] bg-[#b08a4e] px-7 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-[#3e0f16] transition-colors hover:bg-[#cbb082] hover:border-[#cbb082] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cbb082]"
-              >
-                Explore Our Projects
-              </Link>
-
-              <Link
-                href="/volunteer"
-                className="inline-flex items-center justify-center border border-[#f8f4ee]/35 px-7 py-3.5 text-xs font-bold uppercase tracking-[0.14em] text-[#f8f4ee] transition-colors hover:border-[#b08a4e] hover:text-[#cbb082] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#cbb082]"
-              >
-                Join as a Volunteer
-              </Link>
-            </div>
+      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="max-w-3xl">
+          {/* Badge: District & Motto */}
+          <div className="inline-flex items-center gap-2 rounded-full bg-amber-500/10 px-3.5 py-1.5 text-xs sm:text-sm font-semibold text-amber-300 border border-amber-500/25 mb-6">
+            <span
+              className="flex h-2 w-2 rounded-full bg-amber-400 animate-pulse"
+              aria-hidden="true"
+            />
+            <span>{CLUB_CONTACT_INFO.district}</span>
+            <span className="text-amber-500/60" aria-hidden="true">
+              •
+            </span>
+            <span>Motto: &quot;{CLUB_MISSION_VISION.motto}&quot;</span>
           </div>
 
-          {/* Right Editorial Ledger Panel */}
-          <aside className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-[#f8f4ee]/20 pt-8 lg:pt-0 lg:pl-10 space-y-6">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#cbb082]">
-                Club Motto
-              </p>
-              <p className="mt-1.5 font-serif text-3xl italic text-[#f8f4ee]">
-                &ldquo;{CLUB_MISSION_VISION.motto}&rdquo;
-              </p>
-            </div>
+          {/* Primary Heading */}
+          <h1
+            id="hero-heading"
+            className="text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-tight"
+          >
+            Serving the Community of{' '}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-amber-200">
+              Balangoda
+            </span>{' '}
+            with Dignity and Purpose.
+          </h1>
 
-            <div className="h-px w-full bg-[#f8f4ee]/15" aria-hidden="true" />
+          {/* Subtitle Narrative */}
+          <p className="mt-6 text-base sm:text-lg lg:text-xl text-zinc-300 leading-relaxed">
+            {CLUB_MISSION_VISION.purpose}
+          </p>
 
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#cbb082] mb-3">
-                Four Service Pillars
-              </p>
-              <ol className="space-y-2 text-sm text-[#f8f4ee]/85">
-                <li className="flex items-baseline gap-3">
-                  <span className="font-serif text-xs text-[#cbb082]">01</span>
-                  <span>Vision Care &amp; Healthcare</span>
-                </li>
-                <li className="flex items-baseline gap-3">
-                  <span className="font-serif text-xs text-[#cbb082]">02</span>
-                  <span>Youth Education &amp; Literacy</span>
-                </li>
-                <li className="flex items-baseline gap-3">
-                  <span className="font-serif text-xs text-[#cbb082]">03</span>
-                  <span>Environmental Stewardship</span>
-                </li>
-                <li className="flex items-baseline gap-3">
-                  <span className="font-serif text-xs text-[#cbb082]">04</span>
-                  <span>Hunger &amp; Relief Support</span>
-                </li>
-              </ol>
+          {/* Primary CTAs */}
+          <div className="mt-8 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+            <Link
+              href="/projects"
+              className="inline-flex items-center justify-center rounded-xl bg-amber-500 px-6 py-3.5 text-sm sm:text-base font-bold text-blue-950 transition-all hover:bg-amber-400 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-400 shadow-md active:scale-[0.98]"
+            >
+              Explore Our Projects
+              <svg
+                className="ml-2 h-4 w-4"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={2.5}
+                stroke="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"
+                />
+              </svg>
+            </Link>
+
+            <Link
+              href="/volunteer"
+              className="inline-flex items-center justify-center rounded-xl bg-white/10 px-6 py-3.5 text-sm sm:text-base font-bold text-white backdrop-blur-sm border border-white/20 transition-all hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:scale-[0.98]"
+            >
+              Join as a Volunteer
+            </Link>
+          </div>
+
+          {/* Quick Pillar Anchors */}
+          <div className="mt-12 pt-8 border-t border-blue-800/60 grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs font-semibold text-zinc-300">
+            <div className="flex items-center gap-2">
+              <span className="text-amber-400 text-sm">👁️</span> Vision Care
             </div>
-          </aside>
+            <div className="flex items-center gap-2">
+              <span className="text-amber-400 text-sm">📚</span> Youth Education
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-amber-400 text-sm">🌱</span> Conservation
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-amber-400 text-sm">🤝</span> Famine Relief
+            </div>
+          </div>
         </div>
       </div>
     </section>

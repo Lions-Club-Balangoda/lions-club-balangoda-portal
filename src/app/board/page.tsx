@@ -64,17 +64,17 @@ function BoardLoadingSkeleton() {
 
 export default function BoardPage({ searchParams }: BoardPageProps) {
   return (
-    <div className="min-h-screen bg-[#f8f4ee] py-12 sm:py-16 px-4 sm:px-6 lg:px-8 w-full max-w-full overflow-x-hidden">
+    <div className="min-h-screen bg-zinc-50/70 py-10 px-4 sm:px-6 lg:px-8 font-sans dark:bg-black w-full max-w-full overflow-x-hidden">
       <div className="mx-auto max-w-7xl w-full">
         {/* Page Header */}
-        <header className="mb-10 sm:mb-14 pb-8 border-b border-[#e2d8cb]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#b08a4e] mb-2">
-            Lions Clubs International &middot; District 306
-          </p>
-          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-[-0.02em] text-[#3e0f16]">
+        <header className="mb-8 sm:mb-12 text-center sm:text-left">
+          <div className="inline-flex items-center gap-2 rounded-full bg-blue-100 px-3.5 py-1 text-xs font-semibold text-blue-900 dark:bg-blue-950 dark:text-blue-300 mb-3 border border-blue-200 dark:border-blue-900">
+            <span>🦁 Lions Clubs International District 306</span>
+          </div>
+          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50">
             Executive Board Directory
           </h1>
-          <p className="mt-3 max-w-3xl text-sm sm:text-base text-[#5c5052] leading-relaxed">
+          <p className="mt-2.5 max-w-3xl text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
             Our club is guided by dedicated Lion leaders serving the community with pride,
             transparency, and compassion. Filter our directory by Lionistic Year to view current and
             past executive committees.

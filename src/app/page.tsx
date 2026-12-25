@@ -30,7 +30,7 @@ async function VerifiedImpactMetricsLoader() {
 
 export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 w-full bg-[#f8f4ee] text-[#1f1a1b]">
+    <div className="flex flex-col flex-1 w-full bg-white dark:bg-black text-zinc-900 dark:text-zinc-50">
       {/* 1. Hero Section with Welcome, District, Motto & CTAs */}
       <HeroSection />
 

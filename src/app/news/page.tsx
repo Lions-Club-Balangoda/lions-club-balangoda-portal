@@ -13,17 +13,17 @@ export default function NewsPage() {
   const publishedNews = getPublishedNewsFromDb();
 
   return (
-    <div className="min-h-screen bg-[#f8f4ee] py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-zinc-50/60 dark:bg-black py-12 px-4 sm:px-6 lg:px-8 font-sans">
       <div className="mx-auto max-w-7xl">
         {/* Page Header */}
-        <header className="mb-10 sm:mb-14 pb-8 border-b border-[#e2d8cb]">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#b08a4e] mb-2">
-            Lions Clubs International &middot; District 306
-          </p>
-          <h1 className="font-serif text-3xl sm:text-5xl font-medium tracking-[-0.02em] text-[#3e0f16]">
-            News &amp; Announcements
+        <header className="mb-10 text-center sm:text-left">
+          <div className="inline-flex items-center gap-2 rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-900 dark:bg-blue-950 dark:text-blue-300 mb-3">
+            <span>🦁 Lions Clubs International District 306</span>
+          </div>
+          <h1 className="text-3xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50 sm:text-4xl">
+            News & Announcements
           </h1>
-          <p className="mt-3 max-w-3xl text-sm sm:text-base text-[#5c5052] leading-relaxed">
+          <p className="mt-3 max-w-3xl text-base text-zinc-600 dark:text-zinc-400">
             Read the latest updates, event briefings, and humanitarian impact reports directly from
             the Lions Club of Balangoda secretariat.
           </p>
