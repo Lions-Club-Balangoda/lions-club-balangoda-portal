@@ -569,13 +569,17 @@ export function getDatabase(): DatabaseSync {
     return instance;
   }
 
-  // Ensure .data directory exists for local persistence in dev
-  const dataDir = path.join(process.cwd(), '.data');
+  // Allow isolated temporary SQLite database in non-production environments (e.g. E2E/CI)
+  const overridePath =
+    process.env.NODE_ENV !== 'production' ? process.env.E2E_SQLITE_DB_PATH?.trim() : undefined;
+  const dbPath = overridePath
+    ? path.resolve(overridePath)
+    : path.join(process.cwd(), '.data', 'portal.sqlite');
+  const dataDir = path.dirname(dbPath);
   if (!fs.existsSync(dataDir)) {
     fs.mkdirSync(dataDir, { recursive: true });
   }
 
-  const dbPath = path.join(dataDir, 'portal.sqlite');
   instance = new DatabaseSync(dbPath);
   instance.exec('PRAGMA busy_timeout = 5000;');
 
