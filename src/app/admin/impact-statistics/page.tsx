@@ -73,6 +73,7 @@ export default function AdminImpactStatisticsPage() {
   const [statistics, setStatistics] = useState<StoredImpactStatistic[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   // Add/Edit modal state
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
@@ -127,32 +128,44 @@ export default function AdminImpactStatisticsPage() {
     };
   }, [router]);
 
-  const fetchStatistics = useCallback(async () => {
+  const fetchStatistics = useCallback(() => {
     setIsLoadingData(true);
     setLoadError(null);
-    try {
-      const res = await fetch('/api/admin/impact-statistics', { cache: 'no-store' });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) {
-        setLoadError(data?.error || 'Failed to load homepage impact statistics.');
-        return;
-      }
-      setStatistics(Array.isArray(data.data) ? data.data : []);
-    } catch {
-      setLoadError('Network error while loading homepage impact statistics.');
-    } finally {
-      setIsLoadingData(false);
-    }
+    setRefreshTick((t) => t + 1);
   }, []);
 
   useEffect(() => {
-    if (!currentUser) return;
-    if (currentUser.role !== 'ADMIN') {
-      setIsLoadingData(false);
+    if (!currentUser || currentUser.role !== 'ADMIN') {
       return;
     }
-    void fetchStatistics();
-  }, [currentUser, fetchStatistics]);
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const res = await fetch('/api/admin/impact-statistics', { cache: 'no-store' });
+        const data = await res.json().catch(() => null);
+        if (cancelled) return;
+        if (!res.ok || !data?.success) {
+          setLoadError(data?.error || 'Failed to load homepage impact statistics.');
+          return;
+        }
+        setStatistics(Array.isArray(data.data) ? data.data : []);
+      } catch {
+        if (!cancelled) {
+          setLoadError('Network error while loading homepage impact statistics.');
+        }
+      } finally {
+        if (!cancelled) {
+          setIsLoadingData(false);
+        }
+      }
+    }
+
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser, refreshTick]);
 
   const handleSignOut = async () => {
     try {
