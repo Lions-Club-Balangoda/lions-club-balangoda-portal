@@ -345,142 +345,142 @@ export default function AdminBoardPage() {
       }
     >
       <div>
-          {toast && (
-            <div
-              role="status"
-              className={`mb-4 rounded-xl px-4 py-3 text-sm font-medium shadow-sm border ${
-                toast.type === 'success'
-                  ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
-                  : 'bg-red-50 text-red-900 border-red-200'
-              }`}
-            >
-              {toast.text}
-            </div>
-          )}
-
-          {/* Filters */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 mb-6 flex flex-col sm:flex-row gap-3">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by name, designation, or term..."
-              className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-900 focus:outline-none"
-            />
-            <select
-              value={selectedTermFilter}
-              onChange={(e) => setSelectedTermFilter(e.target.value)}
-              className="rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:border-blue-900 focus:outline-none"
-              aria-label="Filter by Lionistic Year"
-            >
-              <option value="ALL">All Lionistic Years</option>
-              {terms.map((t) => (
-                <option key={t.termId} value={t.termId}>
-                  {t.termLabel} ({t.termId})
-                </option>
-              ))}
-            </select>
+        {toast && (
+          <div
+            role="status"
+            className={`mb-4 rounded-xl px-4 py-3 text-sm font-medium shadow-sm border ${
+              toast.type === 'success'
+                ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                : 'bg-red-50 text-red-900 border-red-200'
+            }`}
+          >
+            {toast.text}
           </div>
+        )}
 
-          {/* Table */}
-          {loadError && (
-            <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-800 mb-6">
-              {loadError}
-            </div>
-          )}
+        {/* Filters */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 mb-6 flex flex-col sm:flex-row gap-3">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by name, designation, or term..."
+            className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-900 focus:outline-none"
+          />
+          <select
+            value={selectedTermFilter}
+            onChange={(e) => setSelectedTermFilter(e.target.value)}
+            className="rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:border-blue-900 focus:outline-none"
+            aria-label="Filter by Lionistic Year"
+          >
+            <option value="ALL">All Lionistic Years</option>
+            {terms.map((t) => (
+              <option key={t.termId} value={t.termId}>
+                {t.termLabel} ({t.termId})
+              </option>
+            ))}
+          </select>
+        </div>
 
-          {isLoadingData ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
-              Loading board member records...
-            </div>
-          ) : filteredMembers.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
-              No board members found matching your filters.
-            </div>
-          ) : (
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600">
-                    <tr>
-                      <th className="px-4 py-3 font-semibold">Member</th>
-                      <th className="px-4 py-3 font-semibold">Designation</th>
-                      <th className="px-4 py-3 font-semibold">Term Year</th>
-                      <th className="px-4 py-3 font-semibold">Order</th>
-                      <th className="px-4 py-3 font-semibold">Status</th>
-                      <th className="px-4 py-3 font-semibold text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filteredMembers.map((member) => (
-                      <tr key={member.memberId || member.id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-3">
-                            {member.profileImageUrl ? (
-                              /* eslint-disable-next-line @next/next/no-img-element */
-                              <img
-                                src={member.profileImageUrl}
-                                alt={member.fullName}
-                                className="h-9 w-9 rounded-full object-cover border border-slate-200"
-                              />
-                            ) : (
-                              <div className="h-9 w-9 rounded-full bg-blue-100 text-blue-900 flex items-center justify-center text-xs font-bold">
-                                {member.fullName.slice(0, 2).toUpperCase()}
-                              </div>
-                            )}
-                            <div>
-                              <div className="font-semibold text-slate-900">
-                                {member.lionTitle ? `${member.lionTitle} ` : ''}
-                                {member.fullName}
-                              </div>
-                              {member.contactEmail && (
-                                <div className="text-xs text-slate-500">{member.contactEmail}</div>
-                              )}
+        {/* Table */}
+        {loadError && (
+          <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-800 mb-6">
+            {loadError}
+          </div>
+        )}
+
+        {isLoadingData ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            Loading board member records...
+          </div>
+        ) : filteredMembers.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            No board members found matching your filters.
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">Member</th>
+                    <th className="px-4 py-3 font-semibold">Designation</th>
+                    <th className="px-4 py-3 font-semibold">Term Year</th>
+                    <th className="px-4 py-3 font-semibold">Order</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredMembers.map((member) => (
+                    <tr key={member.memberId || member.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          {member.profileImageUrl ? (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img
+                              src={member.profileImageUrl}
+                              alt={member.fullName}
+                              className="h-9 w-9 rounded-full object-cover border border-slate-200"
+                            />
+                          ) : (
+                            <div className="h-9 w-9 rounded-full bg-blue-100 text-blue-900 flex items-center justify-center text-xs font-bold">
+                              {member.fullName.slice(0, 2).toUpperCase()}
                             </div>
+                          )}
+                          <div>
+                            <div className="font-semibold text-slate-900">
+                              {member.lionTitle ? `${member.lionTitle} ` : ''}
+                              {member.fullName}
+                            </div>
+                            {member.contactEmail && (
+                              <div className="text-xs text-slate-500">{member.contactEmail}</div>
+                            )}
                           </div>
-                        </td>
-                        <td className="px-4 py-3 text-slate-700">{member.designation}</td>
-                        <td className="px-4 py-3 text-slate-700 font-medium">{member.termId}</td>
-                        <td className="px-4 py-3 text-slate-600">{member.displayOrder}</td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                              member.status === 'ACTIVE'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-slate-100 text-slate-700'
-                            }`}
-                          >
-                            {member.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">{member.designation}</td>
+                      <td className="px-4 py-3 text-slate-700 font-medium">{member.termId}</td>
+                      <td className="px-4 py-3 text-slate-600">{member.displayOrder}</td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                            member.status === 'ACTIVE'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {member.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(member)}
+                          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+                        >
+                          Edit
+                        </button>
+                        {currentUser.role === 'ADMIN' && (
                           <button
                             type="button"
-                            onClick={() => openEditModal(member)}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeleteTarget(member);
+                            }}
+                            className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 transition"
                           >
-                            Edit
+                            Delete
                           </button>
-                          {currentUser.role === 'ADMIN' && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setDeleteError(null);
-                                setDeleteTarget(member);
-                              }}
-                              className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 transition"
-                            >
-                              Delete
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          )}
+          </div>
+        )}
       </div>
 
       {/* Add / Edit Modal */}

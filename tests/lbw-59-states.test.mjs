@@ -44,7 +44,11 @@ test('LBW-59: Consistent loading, empty, and error states', async (t) => {
     assert.match(rootError, /href="\/"/, 'Root error.tsx should link home');
 
     const projectDetailError = readAppFile('src/app/projects/[slug]/error.tsx');
-    assert.match(projectDetailError, /role="alert"/, 'Project detail error should have role="alert"');
+    assert.match(
+      projectDetailError,
+      /role="alert"/,
+      'Project detail error should have role="alert"'
+    );
     assert.match(projectDetailError, /reset\(\)/, 'Project detail error should offer retry');
     assert.match(projectDetailError, /href="\/"/, 'Project detail error should link home');
 

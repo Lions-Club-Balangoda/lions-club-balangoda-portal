@@ -208,7 +208,9 @@ export default function AdminSiteContentPage() {
                     ) : (
                       <input
                         id={field.key}
-                        type={field.type === 'url' ? 'url' : field.type === 'email' ? 'email' : 'text'}
+                        type={
+                          field.type === 'url' ? 'url' : field.type === 'email' ? 'email' : 'text'
+                        }
                         value={formValues[field.key] ?? ''}
                         onChange={(e) =>
                           setFormValues((prev) => ({ ...prev, [field.key]: e.target.value }))

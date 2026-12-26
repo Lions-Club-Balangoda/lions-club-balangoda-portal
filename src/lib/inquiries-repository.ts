@@ -487,8 +487,7 @@ export function updateGeneralInquiry(
   const nextStatus = updates.status ?? existing.status;
   const nextNotes =
     updates.internalNotes !== undefined ? updates.internalNotes : (existing.internalNotes ?? null);
-  const resolvedAt =
-    nextStatus === 'RESOLVED' ? (existing.resolvedAt ?? now) : null;
+  const resolvedAt = nextStatus === 'RESOLVED' ? (existing.resolvedAt ?? now) : null;
 
   db.prepare(
     `UPDATE general_inquiries
@@ -499,13 +498,8 @@ export function updateGeneralInquiry(
   return getGeneralInquiryById(inquiryId, db);
 }
 
-export function deleteGeneralInquiry(
-  inquiryId: string,
-  customDb?: DatabaseSync
-): boolean {
+export function deleteGeneralInquiry(inquiryId: string, customDb?: DatabaseSync): boolean {
   const db = customDb || defaultInquiriesDb || getDatabase();
-  const result = db
-    .prepare('DELETE FROM general_inquiries WHERE inquiry_id = ?')
-    .run(inquiryId);
+  const result = db.prepare('DELETE FROM general_inquiries WHERE inquiry_id = ?').run(inquiryId);
   return Number(result.changes) > 0;
 }

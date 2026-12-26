@@ -164,9 +164,7 @@ export default function AdminDashboardPage() {
                 type: 'VOLUNTEER',
                 title: v.fullName || 'Volunteer Applicant',
                 subtitle: v.interestArea || v.email || 'Volunteer registration',
-                date: v.submittedAt
-                  ? new Date(v.submittedAt).toLocaleDateString()
-                  : 'Recent',
+                date: v.submittedAt ? new Date(v.submittedAt).toLocaleDateString() : 'Recent',
                 status: v.status || 'PENDING',
                 href: '/admin/submissions',
               });
@@ -186,9 +184,10 @@ export default function AdminDashboardPage() {
                 type: 'INQUIRY',
                 title: i.fullName || i.name || 'Community Inquiry',
                 subtitle: i.subject || i.inquiryType || i.email || 'General inquiry',
-                date: i.submittedAt || i.createdAt
-                  ? new Date(i.submittedAt || i.createdAt).toLocaleDateString()
-                  : 'Recent',
+                date:
+                  i.submittedAt || i.createdAt
+                    ? new Date(i.submittedAt || i.createdAt).toLocaleDateString()
+                    : 'Recent',
                 status: i.status || 'NEW',
                 href: '/admin/submissions?tab=inquiries',
               });
@@ -454,14 +453,23 @@ export default function AdminDashboardPage() {
             </Link>
 
             {role === 'ADMIN' && (
-              <Link
-                href="/admin/users"
-                data-testid="quick-action-manage-users"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#141414] dark:bg-slate-700 hover:bg-black dark:hover:bg-slate-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors"
-              >
-                <UsersIcon className="w-4 h-4 text-[#F5B800]" />
-                <span>Manage Users</span>
-              </Link>
+              <>
+                <Link
+                  href="/admin/impact-statistics"
+                  data-testid="quick-action-impact-statistics"
+                  className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 px-4 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+                >
+                  <span>Edit Impact Statistics</span>
+                </Link>
+                <Link
+                  href="/admin/users"
+                  data-testid="quick-action-manage-users"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#141414] dark:bg-slate-700 hover:bg-black dark:hover:bg-slate-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors"
+                >
+                  <UsersIcon className="w-4 h-4 text-[#F5B800]" />
+                  <span>Manage Users</span>
+                </Link>
+              </>
             )}
           </div>
         </section>

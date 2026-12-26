@@ -199,10 +199,7 @@ export function AdminShell({
       {/* Main Content Container */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6" id="admin-main">
         {/* Horizontal Pill-Tab Bar (Sabra Leos pattern mapped to Next.js multi-route URLs) */}
-        <nav
-          aria-label="Admin Navigation"
-          className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1"
-        >
+        <nav aria-label="Admin Navigation" className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
           {navItems.map((item) => {
             const isActive = isAdminRouteActive(activePath, item.href);
             const count = counts[item.id];

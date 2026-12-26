@@ -230,136 +230,136 @@ export default function AdminProjectsListPage() {
       }
     >
       <div>
-          {toast && (
-            <div
-              role="status"
-              className={`mb-4 rounded-xl px-4 py-3 text-sm font-medium shadow-sm border ${
-                toast.type === 'success'
-                  ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
-                  : 'bg-red-50 text-red-900 border-red-200'
-              }`}
-            >
-              {toast.text}
-            </div>
-          )}
-
-          {/* Search, Filter & Sort */}
-          <div className="bg-white rounded-2xl border border-slate-200 p-4 mb-6 flex flex-col sm:flex-row gap-3">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by title, category, or location..."
-              className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-900 focus:outline-none"
-            />
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value as 'ALL' | ContentStatus)}
-              className="rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:border-blue-900 focus:outline-none"
-              aria-label="Filter by status"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="PUBLISHED">Published</option>
-              <option value="DRAFT">Draft</option>
-              <option value="ARCHIVED">Archived</option>
-            </select>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:border-blue-900 focus:outline-none"
-              aria-label="Sort projects"
-            >
-              <option value="date-desc">Newest First</option>
-              <option value="date-asc">Oldest First</option>
-              <option value="title-asc">Title (A–Z)</option>
-              <option value="title-desc">Title (Z–A)</option>
-            </select>
+        {toast && (
+          <div
+            role="status"
+            className={`mb-4 rounded-xl px-4 py-3 text-sm font-medium shadow-sm border ${
+              toast.type === 'success'
+                ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                : 'bg-red-50 text-red-900 border-red-200'
+            }`}
+          >
+            {toast.text}
           </div>
+        )}
 
-          {loadError && (
-            <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-800 mb-6">
-              {loadError}
-            </div>
-          )}
+        {/* Search, Filter & Sort */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 mb-6 flex flex-col sm:flex-row gap-3">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by title, category, or location..."
+            className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-900 focus:outline-none"
+          />
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'ALL' | ContentStatus)}
+            className="rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:border-blue-900 focus:outline-none"
+            aria-label="Filter by status"
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="PUBLISHED">Published</option>
+            <option value="DRAFT">Draft</option>
+            <option value="ARCHIVED">Archived</option>
+          </select>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortOption)}
+            className="rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:border-blue-900 focus:outline-none"
+            aria-label="Sort projects"
+          >
+            <option value="date-desc">Newest First</option>
+            <option value="date-asc">Oldest First</option>
+            <option value="title-asc">Title (A–Z)</option>
+            <option value="title-desc">Title (Z–A)</option>
+          </select>
+        </div>
 
-          {isLoadingProjects ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
-              Loading projects...
-            </div>
-          ) : filteredAndSorted.length === 0 ? (
-            <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
-              No projects found matching your filters.
-            </div>
-          ) : (
-            <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600">
-                    <tr>
-                      <th className="px-4 py-3 font-semibold">Project</th>
-                      <th className="px-4 py-3 font-semibold">Category</th>
-                      <th className="px-4 py-3 font-semibold">Date</th>
-                      <th className="px-4 py-3 font-semibold">Status</th>
-                      <th className="px-4 py-3 font-semibold text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filteredAndSorted.map((project) => (
-                      <tr key={project.id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-3">
-                          <div className="font-semibold text-slate-900">{project.title}</div>
-                          {project.location && (
-                            <div className="text-xs text-slate-500">{project.location}</div>
-                          )}
-                        </td>
-                        <td className="px-4 py-3 text-slate-700">{project.category}</td>
-                        <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
-                          {project.eventDate}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                              STATUS_BADGE[project.status] || 'bg-slate-100 text-slate-700'
-                            }`}
-                          >
-                            {project.status}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+        {loadError && (
+          <div className="rounded-xl bg-red-50 border border-red-200 p-4 text-sm text-red-800 mb-6">
+            {loadError}
+          </div>
+        )}
+
+        {isLoadingProjects ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            Loading projects...
+          </div>
+        ) : filteredAndSorted.length === 0 ? (
+          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            No projects found matching your filters.
+          </div>
+        ) : (
+          <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-600">
+                  <tr>
+                    <th className="px-4 py-3 font-semibold">Project</th>
+                    <th className="px-4 py-3 font-semibold">Category</th>
+                    <th className="px-4 py-3 font-semibold">Date</th>
+                    <th className="px-4 py-3 font-semibold">Status</th>
+                    <th className="px-4 py-3 font-semibold text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredAndSorted.map((project) => (
+                    <tr key={project.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-slate-900">{project.title}</div>
+                        {project.location && (
+                          <div className="text-xs text-slate-500">{project.location}</div>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-slate-700">{project.category}</td>
+                      <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                        {project.eventDate}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                            STATUS_BADGE[project.status] || 'bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          {project.status}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                        <button
+                          type="button"
+                          disabled={busyId === project.id}
+                          onClick={() => handleTogglePublish(project)}
+                          className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition"
+                        >
+                          {project.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
+                        </button>
+                        <Link
+                          href={`/admin/projects/${project.id}/edit`}
+                          className="inline-block rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
+                        >
+                          Edit
+                        </Link>
+                        {currentUser.role === 'ADMIN' && (
                           <button
                             type="button"
-                            disabled={busyId === project.id}
-                            onClick={() => handleTogglePublish(project)}
-                            className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 transition"
+                            onClick={() => {
+                              setDeleteError(null);
+                              setDeleteTarget(project);
+                            }}
+                            className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 transition"
                           >
-                            {project.status === 'PUBLISHED' ? 'Unpublish' : 'Publish'}
+                            Delete
                           </button>
-                          <Link
-                            href={`/admin/projects/${project.id}/edit`}
-                            className="inline-block rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition"
-                          >
-                            Edit
-                          </Link>
-                          {currentUser.role === 'ADMIN' && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setDeleteError(null);
-                                setDeleteTarget(project);
-                              }}
-                              className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 transition"
-                            >
-                              Delete
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          )}
+          </div>
+        )}
       </div>
 
       {/* Explicit Delete Confirmation Dialog */}

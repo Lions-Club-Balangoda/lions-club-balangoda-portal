@@ -37,11 +37,15 @@ async function main(): Promise<void> {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     ({ Client } = require('pg'));
   } catch {
-    console.error('[create-first-admin] The "pg" package is not installed. Run: npm install pg @types/pg');
+    console.error(
+      '[create-first-admin] The "pg" package is not installed. Run: npm install pg @types/pg'
+    );
     process.exit(1);
   }
 
-  const email = (process.env.FIRST_ADMIN_EMAIL || 'president@lionsbalangoda.org').trim().toLowerCase();
+  const email = (process.env.FIRST_ADMIN_EMAIL || 'president@lionsbalangoda.org')
+    .trim()
+    .toLowerCase();
   const username = (process.env.FIRST_ADMIN_USERNAME || 'clubadmin').trim();
   const fullName = (process.env.FIRST_ADMIN_NAME || 'Club Administrator').trim();
   const oneTimePassword = process.env.FIRST_ADMIN_PASSWORD || generateStrongOneTimePassword(20);
@@ -57,7 +61,9 @@ async function main(): Promise<void> {
     );
 
     if (existing.rows.length > 0) {
-      console.log(`[create-first-admin] Admin account already exists (${existing.rows[0].email}). No changes made.`);
+      console.log(
+        `[create-first-admin] Admin account already exists (${existing.rows[0].email}). No changes made.`
+      );
       return;
     }
 
@@ -71,7 +77,9 @@ async function main(): Promise<void> {
     console.log(`  Username: ${username}`);
     console.log(`  Email:    ${email}`);
     console.log(`  One-Time Password: ${oneTimePassword}`);
-    console.log('  IMPORTANT: Share this one-time password securely with the club and change it at first login.');
+    console.log(
+      '  IMPORTANT: Share this one-time password securely with the club and change it at first login.'
+    );
   } finally {
     await client.end();
   }

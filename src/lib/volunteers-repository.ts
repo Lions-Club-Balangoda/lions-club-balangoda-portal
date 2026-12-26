@@ -374,7 +374,8 @@ export function getVolunteerApplicationById(
       FROM volunteer_applications
       WHERE application_id = ?`
     )
-    .get(applicationId) as (VolunteerApplicationRecord & { adminNotes?: string | null }) | undefined;
+    .get(applicationId) as
+    (VolunteerApplicationRecord & { adminNotes?: string | null }) | undefined;
   return row ?? null;
 }
 
@@ -389,7 +390,8 @@ export function updateVolunteerApplication(
 
   const now = new Date().toISOString();
   const nextStatus = updates.status ?? existing.status;
-  const nextNotes = updates.adminNotes !== undefined ? updates.adminNotes : (existing.adminNotes ?? null);
+  const nextNotes =
+    updates.adminNotes !== undefined ? updates.adminNotes : (existing.adminNotes ?? null);
 
   db.prepare(
     `UPDATE volunteer_applications

@@ -259,9 +259,7 @@ export default function AdminUsersPage() {
                 </label>
                 <select
                   value={form.role}
-                  onChange={(e) =>
-                    setForm({ ...form, role: e.target.value as 'ADMIN' | 'EDITOR' })
-                  }
+                  onChange={(e) => setForm({ ...form, role: e.target.value as 'ADMIN' | 'EDITOR' })}
                   className="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:border-[#7A0000] focus:outline-none"
                 >
                   <option value="EDITOR">Editor</option>

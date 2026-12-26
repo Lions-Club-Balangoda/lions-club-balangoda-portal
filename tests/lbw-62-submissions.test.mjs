@@ -34,37 +34,43 @@ function makeAuthRequest(url, method, role, body) {
 }
 
 test('LBW-62: Submissions & Inquiries Management RBAC & Validation', async (t) => {
-  await t.test('AC4: Unauthenticated calls to volunteer and inquiry [id] routes return 401', async () => {
-    const vPatch = await patchVolunteer(
-      makeAuthRequest('http://localhost/api/admin/submissions/volunteers/v1', 'PATCH', null, {
-        status: 'IN_PROGRESS',
-      }),
-      { params: Promise.resolve({ id: 'v1' }) }
-    );
-    assert.equal(vPatch.status, 401);
+  await t.test(
+    'AC4: Unauthenticated calls to volunteer and inquiry [id] routes return 401',
+    async () => {
+      const vPatch = await patchVolunteer(
+        makeAuthRequest('http://localhost/api/admin/submissions/volunteers/v1', 'PATCH', null, {
+          status: 'IN_PROGRESS',
+        }),
+        { params: Promise.resolve({ id: 'v1' }) }
+      );
+      assert.equal(vPatch.status, 401);
 
-    const iDel = await deleteInquiry(
-      makeAuthRequest('http://localhost/api/admin/submissions/inquiries/i1', 'DELETE', null),
-      { params: Promise.resolve({ id: 'i1' }) }
-    );
-    assert.equal(iDel.status, 401);
-  });
+      const iDel = await deleteInquiry(
+        makeAuthRequest('http://localhost/api/admin/submissions/inquiries/i1', 'DELETE', null),
+        { params: Promise.resolve({ id: 'i1' }) }
+      );
+      assert.equal(iDel.status, 401);
+    }
+  );
 
-  await t.test('AC3 & AC4: EDITOR cannot delete submissions or access inquiries (403)', async () => {
-    const vDelEditor = await deleteVolunteer(
-      makeAuthRequest('http://localhost/api/admin/submissions/volunteers/v1', 'DELETE', 'EDITOR'),
-      { params: Promise.resolve({ id: 'v1' }) }
-    );
-    assert.equal(vDelEditor.status, 403);
+  await t.test(
+    'AC3 & AC4: EDITOR cannot delete submissions or access inquiries (403)',
+    async () => {
+      const vDelEditor = await deleteVolunteer(
+        makeAuthRequest('http://localhost/api/admin/submissions/volunteers/v1', 'DELETE', 'EDITOR'),
+        { params: Promise.resolve({ id: 'v1' }) }
+      );
+      assert.equal(vDelEditor.status, 403);
 
-    const iPatchEditor = await patchInquiry(
-      makeAuthRequest('http://localhost/api/admin/submissions/inquiries/i1', 'PATCH', 'EDITOR', {
-        status: 'RESOLVED',
-      }),
-      { params: Promise.resolve({ id: 'i1' }) }
-    );
-    assert.equal(iPatchEditor.status, 403);
-  });
+      const iPatchEditor = await patchInquiry(
+        makeAuthRequest('http://localhost/api/admin/submissions/inquiries/i1', 'PATCH', 'EDITOR', {
+          status: 'RESOLVED',
+        }),
+        { params: Promise.resolve({ id: 'i1' }) }
+      );
+      assert.equal(iPatchEditor.status, 403);
+    }
+  );
 
   await t.test('AC2: Invalid status is rejected with 400', async () => {
     const res = await patchVolunteer(

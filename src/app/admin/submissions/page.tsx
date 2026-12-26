@@ -176,7 +176,9 @@ function SubmissionsContent() {
         }
         return true;
       })
-      .sort((a, b) => new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime());
+      .sort(
+        (a, b) => new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime()
+      );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [volunteers, statusFilter, dateFrom, dateTo, search]);
 
@@ -195,7 +197,9 @@ function SubmissionsContent() {
         }
         return true;
       })
-      .sort((a, b) => new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime());
+      .sort(
+        (a, b) => new Date(b.submittedAt || 0).getTime() - new Date(a.submittedAt || 0).getTime()
+      );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inquiries, statusFilter, dateFrom, dateTo, search]);
 
@@ -303,7 +307,9 @@ function SubmissionsContent() {
               type="button"
               onClick={() => setTab('volunteers')}
               className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                tab === 'volunteers' ? 'bg-white text-blue-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                tab === 'volunteers'
+                  ? 'bg-white text-blue-900 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Volunteers ({filteredVolunteers.length})
@@ -313,7 +319,9 @@ function SubmissionsContent() {
                 type="button"
                 onClick={() => setTab('inquiries')}
                 className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
-                  tab === 'inquiries' ? 'bg-white text-blue-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+                  tab === 'inquiries'
+                    ? 'bg-white text-blue-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 Inquiries ({filteredInquiries.length})
@@ -542,18 +550,36 @@ function SubmissionsContent() {
             <div className="mt-3 space-y-2 text-sm text-slate-700 bg-slate-50 rounded-xl p-4">
               {selectedVolunteer ? (
                 <>
-                  <p><strong>Name:</strong> {selectedVolunteer.fullName}</p>
-                  <p><strong>Email:</strong> {selectedVolunteer.email}</p>
-                  <p><strong>Phone:</strong> {selectedVolunteer.phoneNumber || '—'}</p>
-                  <p><strong>Interest:</strong> {selectedVolunteer.areaOfInterest || '—'}</p>
-                  <p><strong>Motivation:</strong> {selectedVolunteer.motivationStatement || '—'}</p>
+                  <p>
+                    <strong>Name:</strong> {selectedVolunteer.fullName}
+                  </p>
+                  <p>
+                    <strong>Email:</strong> {selectedVolunteer.email}
+                  </p>
+                  <p>
+                    <strong>Phone:</strong> {selectedVolunteer.phoneNumber || '—'}
+                  </p>
+                  <p>
+                    <strong>Interest:</strong> {selectedVolunteer.areaOfInterest || '—'}
+                  </p>
+                  <p>
+                    <strong>Motivation:</strong> {selectedVolunteer.motivationStatement || '—'}
+                  </p>
                 </>
               ) : selectedInquiry ? (
                 <>
-                  <p><strong>Sender:</strong> {selectedInquiry.senderName}</p>
-                  <p><strong>Email:</strong> {selectedInquiry.senderEmail}</p>
-                  <p><strong>Subject:</strong> {selectedInquiry.subject}</p>
-                  <p><strong>Message:</strong> {selectedInquiry.messageContent}</p>
+                  <p>
+                    <strong>Sender:</strong> {selectedInquiry.senderName}
+                  </p>
+                  <p>
+                    <strong>Email:</strong> {selectedInquiry.senderEmail}
+                  </p>
+                  <p>
+                    <strong>Subject:</strong> {selectedInquiry.subject}
+                  </p>
+                  <p>
+                    <strong>Message:</strong> {selectedInquiry.messageContent}
+                  </p>
                 </>
               ) : null}
             </div>

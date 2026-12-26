@@ -18,9 +18,34 @@ import {
   normalizeStatisticAffix,
 } from '../src/lib/impact-statistics-format.ts';
 import {
+  ImpactStatisticDuplicateKeyError,
+  ImpactStatisticNotFoundError,
+  createImpactStatistic,
+  deleteImpactStatistic,
+  getAllImpactStatisticsForAdmin,
+  getImpactStatisticById,
   getVerifiedImpactStatistics,
+  reorderImpactStatistics,
   setImpactStatisticsDatabase,
+  updateImpactStatistic,
 } from '../src/lib/impact-statistics-repository.ts';
+import {
+  validateImpactStatisticCreateInput,
+  validateImpactStatisticReorderInput,
+  validateImpactStatisticUpdateInput,
+} from '../src/lib/impact-statistics-validation.ts';
+import { createSessionToken } from '../src/lib/auth/session.ts';
+import {
+  GET as adminListGET,
+  POST as adminCreatePOST,
+} from '../src/app/api/admin/impact-statistics/route.ts';
+import {
+  GET as adminItemGET,
+  PUT as adminItemPUT,
+  PATCH as adminItemPATCH,
+  DELETE as adminItemDELETE,
+} from '../src/app/api/admin/impact-statistics/[id]/route.ts';
+import { POST as adminReorderPOST } from '../src/app/api/admin/impact-statistics/reorder/route.ts';
 import {
   getCounterTypographyClass,
   resolveImpactIconEmoji,
@@ -798,6 +823,472 @@ describe('Verified Impact Statistics Phase 4 [LBW-57] — Prefix Spacing, Icon N
       assert.ok(!long4ColCls.includes('truncate'));
       assert.ok(!veryLongCls.includes('truncate'));
       assert.ok(veryLongCls.includes('break-words'));
+    });
+  });
+});
+
+describe('Admin Homepage Impact Statistics Management [LBW-83]', () => {
+  let db;
+  let originalSecret;
+  let adminToken;
+  let editorToken;
+
+  before(() => {
+    originalSecret = process.env.NEXTAUTH_SECRET;
+    process.env.NEXTAUTH_SECRET = 'lbw83-test-only-signing-secret-at-least-32-chars!';
+    adminToken = createSessionToken({
+      userId: 'usr-lbw83-admin',
+      username: 'lbw83_admin',
+      email: 'admin-lbw83@lionsbalangoda.test',
+      fullName: 'LBW-83 Test Admin',
+      role: 'ADMIN',
+    });
+    editorToken = createSessionToken({
+      userId: 'usr-lbw83-editor',
+      username: 'lbw83_editor',
+      email: 'editor-lbw83@lionsbalangoda.test',
+      fullName: 'LBW-83 Test Editor',
+      role: 'EDITOR',
+    });
+  });
+
+  after(() => {
+    setImpactStatisticsDatabase(null);
+    if (originalSecret === undefined) delete process.env.NEXTAUTH_SECRET;
+    else process.env.NEXTAUTH_SECRET = originalSecret;
+  });
+
+  beforeEach(() => {
+    db = createTestDatabase();
+    db.prepare(
+      `
+      INSERT INTO users (user_id, username, email, password_hash, full_name, role, is_active)
+      VALUES (?, ?, ?, ?, ?, 'ADMIN', 1)
+    `
+    ).run(
+      'usr-lbw83-admin',
+      'lbw83_admin',
+      'admin-lbw83@lionsbalangoda.test',
+      '$2a$10$syntheticplaceholderhash',
+      'LBW-83 Test Admin'
+    );
+    setImpactStatisticsDatabase(db);
+  });
+
+  function makeAuthRequest(url, method = 'GET', token = null, body = undefined) {
+    const headers = new Headers();
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+    if (body !== undefined) {
+      headers.set('Content-Type', 'application/json');
+    }
+    return new Request(url, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  }
+
+  describe('Validation Rules (Client & Server Shared)', () => {
+    it('rejects negative, decimal, NaN, missing, blank, and oversized numeric values', () => {
+      for (const badVal of [
+        -1,
+        -100,
+        '-5',
+        12.5,
+        '3.14',
+        NaN,
+        Infinity,
+        '',
+        '   ',
+        null,
+        undefined,
+        'abc',
+        1e15,
+      ]) {
+        const res = validateImpactStatisticCreateInput({
+          label: 'Test Metric',
+          metricValue: badVal,
+          sourceReference: 'Annual Report',
+          isVerified: true,
+        });
+        assert.strictEqual(
+          res.isValid,
+          false,
+          `Expected rejection for metricValue=${String(badVal)}`
+        );
+        assert.ok(res.errors.metricValue, `Expected metricValue error for ${String(badVal)}`);
+      }
+    });
+
+    it('accepts valid zero value, sanitizes HTML, and preserves deliberate affix spaces', () => {
+      const res = validateImpactStatisticCreateInput({
+        label: '<b>Eye Camps</b><script>alert(1)</script>',
+        metricValue: '0',
+        prefix: 'Over ',
+        suffix: '+',
+        sourceReference: '<i>Verified Minutes</i>',
+        isVerified: true,
+        isActive: true,
+      });
+      assert.strictEqual(res.isValid, true);
+      assert.strictEqual(res.sanitizedData.label, 'Eye Camps');
+      assert.strictEqual(res.sanitizedData.metricValue, 0);
+      assert.strictEqual(res.sanitizedData.prefix, 'Over ');
+      assert.strictEqual(res.sanitizedData.suffix, '+');
+      assert.strictEqual(res.sanitizedData.sourceReference, 'Verified Minutes');
+    });
+
+    it('requires a source note for verified statistics and rejects contradictory affixes', () => {
+      const noSource = validateImpactStatisticCreateInput({
+        label: 'Missing Source',
+        metricValue: 100,
+        isVerified: true,
+        sourceReference: '   ',
+      });
+      assert.strictEqual(noSource.isValid, false);
+      assert.ok(noSource.errors.sourceReference);
+
+      const badAffix = validateImpactStatisticCreateInput({
+        label: 'Bad Affix',
+        metricValue: 100,
+        prefix: '<',
+        suffix: '+',
+        isVerified: true,
+        sourceReference: 'Club Report',
+      });
+      assert.strictEqual(badAffix.isValid, false);
+      assert.ok(badAffix.errors.prefix);
+    });
+
+    it('rejects invalid update and reorder payloads', () => {
+      assert.strictEqual(validateImpactStatisticUpdateInput({}).isValid, false);
+      assert.strictEqual(validateImpactStatisticUpdateInput(null).isValid, false);
+      assert.strictEqual(validateImpactStatisticReorderInput({ orderedIds: [] }).isValid, false);
+      assert.strictEqual(
+        validateImpactStatisticReorderInput({ orderedIds: ['a', 'a'] }).isValid,
+        false
+      );
+      assert.strictEqual(
+        validateImpactStatisticReorderInput({ orderedIds: ['a', '   '] }).isValid,
+        false
+      );
+    });
+  });
+
+  describe('Repository CRUD & Atomic Reorder', () => {
+    it('creates, edits, reorders, and deletes statistics while updating public homepage query', () => {
+      const first = createImpactStatistic(
+        {
+          label: '[SYNTHETIC-TEST] Vision Screenings',
+          metricValue: 1200,
+          suffix: '+',
+          iconName: 'Eye',
+          sourceReference: 'Annual Report 2025/2026',
+          isActive: true,
+          isVerified: true,
+        },
+        'usr-lbw83-admin',
+        db
+      );
+      const second = createImpactStatistic(
+        {
+          label: '[SYNTHETIC-TEST] Trees Planted',
+          metricValue: 450,
+          iconName: 'Leaf',
+          sourceReference: 'Environment Chair Log',
+          isActive: true,
+          isVerified: true,
+        },
+        'usr-lbw83-admin',
+        db
+      );
+
+      assert.strictEqual(first.displayOrder, 0);
+      assert.strictEqual(second.displayOrder, 1);
+
+      // Duplicate key rejected
+      assert.throws(
+        () =>
+          createImpactStatistic(
+            {
+              metricKey: first.metricKey,
+              label: 'Duplicate Key',
+              metricValue: 10,
+              sourceReference: 'Report',
+              isVerified: true,
+            },
+            'usr-lbw83-admin',
+            db
+          ),
+        ImpactStatisticDuplicateKeyError
+      );
+
+      // Edit label, numeric value, and source note (preserving untouched iconName/suffix)
+      const updated = updateImpactStatistic(
+        first.statId,
+        {
+          label: '[SYNTHETIC-TEST] Eye Screenings Completed',
+          metricValue: 1350,
+          sourceReference: 'Audited Annual Report 2025/2026',
+        },
+        'usr-lbw83-admin',
+        db
+      );
+      assert.strictEqual(updated.label, '[SYNTHETIC-TEST] Eye Screenings Completed');
+      assert.strictEqual(updated.metricValue, 1350);
+      assert.strictEqual(updated.sourceReference, 'Audited Annual Report 2025/2026');
+      assert.strictEqual(updated.iconName, 'Eye');
+      assert.strictEqual(updated.suffix, '+');
+
+      // Reorder atomically
+      const reordered = reorderImpactStatistics(
+        [second.statId, first.statId],
+        'usr-lbw83-admin',
+        db
+      );
+      assert.deepStrictEqual(
+        reordered.map((s) => s.statId),
+        [second.statId, first.statId]
+      );
+
+      // Public homepage query reflects edited values and new order
+      const publicAfterReorder = getVerifiedImpactStatistics(db);
+      assert.strictEqual(publicAfterReorder.length, 2);
+      assert.strictEqual(publicAfterReorder[0].label, '[SYNTHETIC-TEST] Trees Planted');
+      assert.strictEqual(publicAfterReorder[1].value, 1350);
+      assert.strictEqual(publicAfterReorder[1].formattedValue, '1,350+');
+      assert.strictEqual(
+        publicAfterReorder[1].provenance.sourceReference,
+        'Audited Annual Report 2025/2026'
+      );
+
+      // Atomic reorder rollback on unknown ID preserves prior ordering
+      assert.throws(
+        () => reorderImpactStatistics([first.statId, 'stat-missing'], 'usr-lbw83-admin', db),
+        ImpactStatisticNotFoundError
+      );
+      assert.deepStrictEqual(
+        getAllImpactStatisticsForAdmin(db).map((s) => s.statId),
+        [second.statId, first.statId]
+      );
+
+      // Delete removes record from admin and public homepage
+      assert.strictEqual(deleteImpactStatistic(second.statId, db), true);
+      assert.strictEqual(deleteImpactStatistic(second.statId, db), false);
+      assert.strictEqual(getImpactStatisticById(second.statId, db), null);
+      assert.strictEqual(getVerifiedImpactStatistics(db).length, 1);
+    });
+  });
+
+  describe('Admin API RBAC, CRUD, Reorder & Error Handling', () => {
+    it('rejects unauthenticated (401) and EDITOR (403) requests across every endpoint', async () => {
+      const unauthChecks = [
+        adminListGET(makeAuthRequest('http://localhost/api/admin/impact-statistics')),
+        adminCreatePOST(
+          makeAuthRequest('http://localhost/api/admin/impact-statistics', 'POST', null, {
+            label: 'Unauth',
+            metricValue: 1,
+            sourceReference: 'Src',
+          })
+        ),
+        adminItemGET(makeAuthRequest('http://localhost/api/admin/impact-statistics/stat-1'), {
+          params: Promise.resolve({ id: 'stat-1' }),
+        }),
+        adminItemPUT(
+          makeAuthRequest('http://localhost/api/admin/impact-statistics/stat-1', 'PUT', null, {
+            metricValue: 5,
+          }),
+          { params: Promise.resolve({ id: 'stat-1' }) }
+        ),
+        adminItemPATCH(
+          makeAuthRequest('http://localhost/api/admin/impact-statistics/stat-1', 'PATCH', null, {
+            metricValue: 5,
+          }),
+          { params: Promise.resolve({ id: 'stat-1' }) }
+        ),
+        adminItemDELETE(
+          makeAuthRequest('http://localhost/api/admin/impact-statistics/stat-1', 'DELETE'),
+          { params: Promise.resolve({ id: 'stat-1' }) }
+        ),
+        adminReorderPOST(
+          makeAuthRequest('http://localhost/api/admin/impact-statistics/reorder', 'POST', null, {
+            orderedIds: ['stat-1'],
+          })
+        ),
+      ];
+      for (const res of await Promise.all(unauthChecks)) {
+        assert.strictEqual(res.status, 401);
+        assert.match(res.headers.get('cache-control') || '', /no-store/i);
+      }
+
+      const editorChecks = [
+        adminListGET(
+          makeAuthRequest('http://localhost/api/admin/impact-statistics', 'GET', editorToken)
+        ),
+        adminCreatePOST(
+          makeAuthRequest('http://localhost/api/admin/impact-statistics', 'POST', editorToken, {
+            label: 'Editor Denied',
+            metricValue: 1,
+            sourceReference: 'Src',
+          })
+        ),
+        adminItemGET(
+          makeAuthRequest(
+            'http://localhost/api/admin/impact-statistics/stat-1',
+            'GET',
+            editorToken
+          ),
+          { params: Promise.resolve({ id: 'stat-1' }) }
+        ),
+        adminItemPUT(
+          makeAuthRequest(
+            'http://localhost/api/admin/impact-statistics/stat-1',
+            'PUT',
+            editorToken,
+            { metricValue: 5 }
+          ),
+          { params: Promise.resolve({ id: 'stat-1' }) }
+        ),
+        adminItemDELETE(
+          makeAuthRequest(
+            'http://localhost/api/admin/impact-statistics/stat-1',
+            'DELETE',
+            editorToken
+          ),
+          { params: Promise.resolve({ id: 'stat-1' }) }
+        ),
+        adminReorderPOST(
+          makeAuthRequest(
+            'http://localhost/api/admin/impact-statistics/reorder',
+            'POST',
+            editorToken,
+            { orderedIds: ['stat-1'] }
+          )
+        ),
+      ];
+      for (const res of await Promise.all(editorChecks)) {
+        assert.strictEqual(res.status, 403);
+        assert.match(res.headers.get('cache-control') || '', /no-store/i);
+      }
+    });
+
+    it('supports full ADMIN lifecycle with validation errors and safe 404/409 responses', async () => {
+      // Negative value rejected
+      const badCreate = await adminCreatePOST(
+        makeAuthRequest('http://localhost/api/admin/impact-statistics', 'POST', adminToken, {
+          label: 'Invalid',
+          metricValue: -20,
+          sourceReference: 'Src',
+        })
+      );
+      assert.strictEqual(badCreate.status, 400);
+
+      // Create two statistics
+      const create1 = await adminCreatePOST(
+        makeAuthRequest('http://localhost/api/admin/impact-statistics', 'POST', adminToken, {
+          label: '[SYNTHETIC-TEST] Meals Served',
+          metricValue: 500,
+          sourceReference: 'Club Ledger A',
+          isVerified: true,
+          isActive: true,
+        })
+      );
+      assert.strictEqual(create1.status, 201);
+      const body1 = await create1.json();
+      assert.strictEqual(body1.success, true);
+
+      const create2 = await adminCreatePOST(
+        makeAuthRequest('http://localhost/api/admin/impact-statistics', 'POST', adminToken, {
+          label: '[SYNTHETIC-TEST] Books Donated',
+          metricValue: 300,
+          sourceReference: 'Club Ledger B',
+          isVerified: true,
+          isActive: true,
+        })
+      );
+      assert.strictEqual(create2.status, 201);
+      const body2 = await create2.json();
+
+      // Update label & value
+      const updateRes = await adminItemPUT(
+        makeAuthRequest(
+          `http://localhost/api/admin/impact-statistics/${body1.data.statId}`,
+          'PUT',
+          adminToken,
+          { metricValue: 750, sourceReference: 'Club Ledger A (Revised)' }
+        ),
+        { params: Promise.resolve({ id: body1.data.statId }) }
+      );
+      assert.strictEqual(updateRes.status, 200);
+      const updatedBody = await updateRes.json();
+      assert.strictEqual(updatedBody.data.metricValue, 750);
+
+      // Clearing source note on a verified stat is rejected with 400
+      const clearSourceRes = await adminItemPUT(
+        makeAuthRequest(
+          `http://localhost/api/admin/impact-statistics/${body1.data.statId}`,
+          'PUT',
+          adminToken,
+          { sourceReference: '' }
+        ),
+        { params: Promise.resolve({ id: body1.data.statId }) }
+      );
+      assert.strictEqual(clearSourceRes.status, 400);
+
+      // Reorder via API
+      const reorderRes = await adminReorderPOST(
+        makeAuthRequest(
+          'http://localhost/api/admin/impact-statistics/reorder',
+          'POST',
+          adminToken,
+          { orderedIds: [body2.data.statId, body1.data.statId] }
+        )
+      );
+      assert.strictEqual(reorderRes.status, 200);
+
+      const publicStats = getVerifiedImpactStatistics(db);
+      assert.strictEqual(publicStats[0].label, '[SYNTHETIC-TEST] Books Donated');
+      assert.strictEqual(publicStats[1].value, 750);
+
+      // Delete & verify 404 on second delete
+      const delRes = await adminItemDELETE(
+        makeAuthRequest(
+          `http://localhost/api/admin/impact-statistics/${body2.data.statId}`,
+          'DELETE',
+          adminToken
+        ),
+        { params: Promise.resolve({ id: body2.data.statId }) }
+      );
+      assert.strictEqual(delRes.status, 200);
+
+      const delMissing = await adminItemDELETE(
+        makeAuthRequest(
+          `http://localhost/api/admin/impact-statistics/${body2.data.statId}`,
+          'DELETE',
+          adminToken
+        ),
+        { params: Promise.resolve({ id: body2.data.statId }) }
+      );
+      assert.strictEqual(delMissing.status, 404);
+      assert.strictEqual(getVerifiedImpactStatistics(db).length, 1);
+    });
+  });
+
+  describe('Admin UI Structure (Static Source Assertions)', () => {
+    it('includes add/edit validation, reorder buttons, delete confirmation dialog, and empty/error states', () => {
+      const pagePath = path.join(process.cwd(), 'src/app/admin/impact-statistics/page.tsx');
+      const source = fs.readFileSync(pagePath, 'utf8');
+
+      assert.ok(source.includes('validateImpactStatisticCreateInput'));
+      assert.ok(source.includes('validateImpactStatisticUpdateInput'));
+      assert.ok(source.includes('/api/admin/impact-statistics/reorder'));
+      assert.ok(source.includes('role="alertdialog"'));
+      assert.ok(source.includes('confirm-delete-statistic-button'));
+      assert.ok(source.includes('impact-stats-empty'));
+      assert.ok(source.includes('impact-stats-error'));
+      assert.ok(source.includes('impact-admin-forbidden'));
     });
   });
 });
