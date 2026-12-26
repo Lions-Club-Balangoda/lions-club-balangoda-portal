@@ -500,14 +500,23 @@ export default function AdminDashboardPage() {
               </Link>
 
               {role === 'ADMIN' && (
-                <Link
-                  href="/admin/users"
-                  data-testid="quick-action-manage-users"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-900 text-white font-semibold text-xs sm:text-sm shadow-xs transition-colors"
-                >
-                  <UsersIcon className="w-4 h-4 text-amber-400" />
-                  <span>Manage User Accounts</span>
-                </Link>
+                <>
+                  <Link
+                    href="/admin/impact-statistics"
+                    data-testid="quick-action-impact-statistics"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-semibold text-xs sm:text-sm shadow-xs transition-colors"
+                  >
+                    <span>Edit Impact Statistics</span>
+                  </Link>
+                  <Link
+                    href="/admin/users"
+                    data-testid="quick-action-manage-users"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-800 hover:bg-zinc-900 text-white font-semibold text-xs sm:text-sm shadow-xs transition-colors"
+                  >
+                    <UsersIcon className="w-4 h-4 text-amber-400" />
+                    <span>Manage User Accounts</span>
+                  </Link>
+                </>
               )}
             </div>
           </section>
