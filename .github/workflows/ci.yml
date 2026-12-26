@@ -107,3 +107,47 @@ jobs:
 
       - name: Build Next.js app
         run: npm run build
+
+  # ── 4. End-to-End Tests (Playwright Chromium, isolated SQLite DB) ───────────
+  e2e:
+    name: E2E (Playwright Chromium)
+    runs-on: ubuntu-latest
+    needs: [lint, test]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E suite
+        env:
+          E2E_BASE_URL: http://127.0.0.1:3000
+          E2E_SQLITE_DB_PATH: /tmp/lions-club-lbw69-e2e.sqlite
+          E2E_CLEANUP_DB: 'true'
+          E2E_ADMIN_EMAIL: e2e-admin@lionsbalangoda.test
+        run: |
+          export NEXTAUTH_SECRET="$(node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))")"
+          export E2E_ADMIN_PASSWORD="$(node -e "console.log(require('node:crypto').randomBytes(18).toString('base64url'))")"
+          npm run test:e2e
+
+      - name: Upload Playwright report & failure artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-artifacts
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: ignore
