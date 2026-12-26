@@ -82,18 +82,20 @@ export default function AdminBoardPage() {
     async function checkAuth() {
       try {
         const res = await fetch('/api/auth/me');
+        if (!isMounted) return;
         if (!res.ok) {
           router.push('/admin/login?redirect=/admin/board');
           return;
         }
         const data = await res.json();
+        if (!isMounted) return;
         if (data.success && data.user) {
-          if (isMounted) setCurrentUser(data.user);
+          setCurrentUser(data.user);
         } else {
           router.push('/admin/login?redirect=/admin/board');
         }
       } catch {
-        router.push('/admin/login?redirect=/admin/board');
+        if (isMounted) router.push('/admin/login?redirect=/admin/board');
       } finally {
         if (isMounted) setIsLoadingAuth(false);
       }

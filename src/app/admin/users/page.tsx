@@ -36,15 +36,19 @@ export default function AdminUsersPage() {
     let active = true;
     fetch('/api/auth/me')
       .then(async (r) => {
+        if (!active) return;
         if (!r.ok) {
           router.push('/admin/login?redirect=/admin/users');
           return;
         }
         const d = await r.json();
-        if (active && d.success && d.user) setUser(d.user);
+        if (!active) return;
+        if (d.success && d.user) setUser(d.user);
         else router.push('/admin/login?redirect=/admin/users');
       })
-      .catch(() => router.push('/admin/login?redirect=/admin/users'))
+      .catch(() => {
+        if (active) router.push('/admin/login?redirect=/admin/users');
+      })
       .finally(() => {
         if (active) setLoadingAuth(false);
       });

@@ -28,15 +28,19 @@ export default function AdminMediaPage() {
     let active = true;
     fetch('/api/auth/me')
       .then(async (r) => {
+        if (!active) return;
         if (!r.ok) {
           router.push('/admin/login?redirect=/admin/media');
           return;
         }
         const d = await r.json();
-        if (active && d.success && d.user) setUser(d.user);
+        if (!active) return;
+        if (d.success && d.user) setUser(d.user);
         else router.push('/admin/login?redirect=/admin/media');
       })
-      .catch(() => router.push('/admin/login?redirect=/admin/media'))
+      .catch(() => {
+        if (active) router.push('/admin/login?redirect=/admin/media');
+      })
       .finally(() => {
         if (active) setLoadingAuth(false);
       });
@@ -72,8 +76,8 @@ export default function AdminMediaPage() {
       }
 
       const asset: UploadedAsset = {
-        assetId: data.data?.assetId || data.assetId || String(Date.now()),
-        url: data.data?.url || data.url || '',
+        assetId: data.publicId || data.data?.assetId || data.assetId || String(Date.now()),
+        url: data.secureUrl || data.data?.secureUrl || data.data?.url || data.url || '',
         altText: altText.trim() || file.name,
         uploadedAt: new Date().toLocaleTimeString(),
       };
