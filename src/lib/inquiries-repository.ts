@@ -443,3 +443,69 @@ export function getGeneralInquiries(
     offset,
   };
 }
+
+export function getGeneralInquiryById(
+  inquiryId: string,
+  customDb?: DatabaseSync
+): GeneralInquiryRecord | null {
+  const db = customDb || getActiveDb();
+  const row = db
+    .prepare(
+      `SELECT
+        inquiry_id AS inquiryId,
+        sender_name AS senderName,
+        sender_email AS senderEmail,
+        contact_number AS contactNumber,
+        organization_name AS organizationName,
+        inquiry_type AS inquiryType,
+        subject,
+        message_content AS messageContent,
+        status,
+        internal_notes AS internalNotes,
+        assigned_to AS assignedTo,
+        resolved_at AS resolvedAt,
+        submitted_at AS submittedAt,
+        updated_at AS updatedAt
+      FROM general_inquiries
+      WHERE inquiry_id = ?`
+    )
+    .get(inquiryId) as unknown as RawInquiryRow | undefined;
+
+  return row ? mapRowToGeneralInquiry(row) : null;
+}
+
+export function updateGeneralInquiry(
+  inquiryId: string,
+  updates: { status?: InquiryStatus; internalNotes?: string | null },
+  customDb?: DatabaseSync
+): GeneralInquiryRecord | null {
+  const db = customDb || getActiveDb();
+  const existing = getGeneralInquiryById(inquiryId, db);
+  if (!existing) return null;
+
+  const now = new Date().toISOString();
+  const nextStatus = updates.status ?? existing.status;
+  const nextNotes =
+    updates.internalNotes !== undefined ? updates.internalNotes : (existing.internalNotes ?? null);
+  const resolvedAt =
+    nextStatus === 'RESOLVED' ? (existing.resolvedAt ?? now) : null;
+
+  db.prepare(
+    `UPDATE general_inquiries
+     SET status = ?, internal_notes = ?, resolved_at = ?, updated_at = ?
+     WHERE inquiry_id = ?`
+  ).run(nextStatus, nextNotes, resolvedAt, now, inquiryId);
+
+  return getGeneralInquiryById(inquiryId, db);
+}
+
+export function deleteGeneralInquiry(
+  inquiryId: string,
+  customDb?: DatabaseSync
+): boolean {
+  const db = customDb || getActiveDb();
+  const result = db
+    .prepare('DELETE FROM general_inquiries WHERE inquiry_id = ?')
+    .run(inquiryId);
+  return Number(result.changes) > 0;
+}
