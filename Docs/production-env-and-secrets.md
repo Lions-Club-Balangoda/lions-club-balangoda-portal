@@ -94,7 +94,7 @@ This guide documents environment variables, secrets management, runtime validati
 ## 6. Teammate Responsibilities & Dependencies
 - **LBW-28 (Staging Environment):** Provision staging hosting, configure staging environment variables, and verify proxy header behavior (`TRUST_PROXY`, `TRUSTED_PROXY_HOPS`).
 - **LBW-72 (Production Database & Admin Setup):** Provision the persistent production database, run schema migrations, and create the initial production administrator account (replacing dev seed data).
-- **LBW-73 (DNS & TLS Configuration):** Configure custom domain DNS, TLS certificates, and Resend domain verification (SPF/DKIM) before finalizing `NEXT_PUBLIC_APP_URL`, `NEXTAUTH_URL`, and `EMAIL_FROM`.
+- **LBW-73 (DNS & TLS Configuration):** Configure custom domain DNS, TLS certificates, and Resend domain verification (SPF/DKIM) before finalizing `NEXT_PUBLIC_APP_URL`, `NEXTAUTH_URL`, and `EMAIL_FROM`. See [Docs/domain-dns-https-readiness.md](domain-dns-https-readiness.md) for current readiness status, verification commands, and the post-release cut-over checklist.
 
 ---
 

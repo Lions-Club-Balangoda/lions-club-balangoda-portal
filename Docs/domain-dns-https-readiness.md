@@ -1,10 +1,10 @@
 # Production Domain, DNS & HTTPS/TLS Readiness Guide (LBW-73)
 
-**Project:** Lions Club of Balangoda Web Portal & Content Management System  
-**Jira Issue:** `LBW-73` (Connect domain, DNS and verify HTTPS/TLS in production)  
-**Branch:** `ifthiya-lbw-73` (from `Dev` commit `6bc4f38`)  
-**Last Reviewed:** December 26, 2026  
-**Overall Status:** **DOCUMENTATION FALLBACK COMPLETE — LIVE DOMAIN, DNS & HTTPS VERIFICATION PENDING**
+- **Project:** Lions Club of Balangoda Web Portal & Content Management System
+- **Jira Issue:** `LBW-73` (Connect domain, DNS and verify HTTPS/TLS in production)
+- **Branch:** `ifthiya-lbw-73` (from `Dev` commit `6bc4f38`)
+- **Last Reviewed:** December 26, 2026
+- **Overall Status:** **DOCUMENTATION FALLBACK COMPLETE — LIVE DOMAIN, DNS & HTTPS VERIFICATION PENDING**
 
 > **Honest Status Notice:** The club has **not** yet provided a registered custom domain name, DNS zone access, or a confirmed live production/staging URL. Accordingly, custom-domain DNS resolution, HTTP-to-HTTPS redirects on production hosting, TLS certificate validity, automatic certificate renewal, and live HSTS responses have **not** been verified. This document captures what is already configured in the repository and defines the exact verification and cut-over procedures to execute once hosting and domain access are granted.
 
