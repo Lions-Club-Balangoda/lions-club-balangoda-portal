@@ -72,9 +72,7 @@ export function ConfirmDialog({
             onClick={onConfirm}
             disabled={isLoading}
             className={`rounded-xl px-4 py-2 text-sm font-bold text-white shadow-sm transition-colors disabled:opacity-50 ${
-              isDestructive
-                ? 'bg-red-700 hover:bg-red-800'
-                : 'bg-[#7A0000] hover:bg-[#5C0000]'
+              isDestructive ? 'bg-red-700 hover:bg-red-800' : 'bg-[#7A0000] hover:bg-[#5C0000]'
             }`}
           >
             {isLoading ? 'Please wait...' : confirmLabel}
