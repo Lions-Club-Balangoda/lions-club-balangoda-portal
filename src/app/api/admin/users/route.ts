@@ -10,7 +10,7 @@
  *   - AC5: No stack traces or SQL details in error responses
  */
 
-import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server.js';
 import { requireRole } from '../../../../lib/auth/guards.ts';
 
 const SYSTEM_USERS = [
