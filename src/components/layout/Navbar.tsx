@@ -84,7 +84,7 @@ export function Navbar() {
         </Link>
 
         {/* Desktop Navigation + Theme Toggle */}
-        <div className="hidden md:flex md:items-center md:gap-0.5 lg:gap-1.5">
+        <div className="hidden lg:flex lg:items-center lg:gap-1.5">
           {NAV_ITEMS.map((item) => {
             const active = isActiveRoute(pathname, item.href);
             return (
@@ -122,7 +122,7 @@ export function Navbar() {
         </div>
 
         {/* Mobile Controls */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 lg:hidden">
           <ThemeToggle overHero={overHero} />
           <button
             type="button"
@@ -171,7 +171,7 @@ export function Navbar() {
       {/* Mobile Navigation Drawer */}
       <div
         id="mobile-navigation-menu"
-        className={`md:hidden border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0B1120] transition-all duration-200 ease-in-out ${
+        className={`lg:hidden border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-[#0B1120] transition-all duration-200 ease-in-out ${
           isOpen ? 'block px-4 pt-3 pb-6 space-y-1 shadow-lg' : 'hidden'
         }`}
       >
