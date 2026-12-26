@@ -57,9 +57,7 @@ export function MissionVisionSection({ content }: MissionVisionSectionProps) {
               <blockquote className="relative mt-5 text-base sm:text-lg font-medium text-white leading-relaxed">
                 &ldquo;{vision}&rdquo;
               </blockquote>
-              <p className="relative mt-4 text-sm text-slate-300 leading-relaxed">
-                {visionNote}
-              </p>
+              <p className="relative mt-4 text-sm text-slate-300 leading-relaxed">{visionNote}</p>
             </div>
           </div>
 
