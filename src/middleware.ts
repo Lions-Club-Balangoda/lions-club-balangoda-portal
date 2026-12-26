@@ -79,7 +79,7 @@ export function middleware(request: NextRequest) {
 
     if (token && typeof token === 'string' && token.includes('.')) {
       const parts = token.split('.');
-      if (parts.length === 3) {
+      if (parts.length === 3 && parts[2].length > 0) {
         try {
           let base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
           while (base64.length % 4) {
@@ -88,7 +88,7 @@ export function middleware(request: NextRequest) {
           const payloadJson = atob(base64);
           const payload = JSON.parse(payloadJson);
           const now = Math.floor(Date.now() / 1000);
-          if (payload && (!payload.exp || payload.exp > now)) {
+          if (payload && payload.sub && (!payload.exp || payload.exp > now)) {
             hasValidToken = true;
           }
         } catch {

@@ -14,7 +14,7 @@ interface RouteContext {
 const ALLOWED_STATUSES = ['NEW', 'IN_PROGRESS', 'RESOLVED'] as const;
 
 export async function GET(request: Request | NextRequest, context: RouteContext) {
-  const auth = authorizeRequest(request, ['ADMIN', 'EDITOR']);
+  const auth = authorizeRequest(request, ['ADMIN']);
   if (!auth.authorized) {
     return NextResponse.json({ success: false, error: auth.error }, { status: auth.statusCode });
   }
@@ -39,7 +39,7 @@ export async function GET(request: Request | NextRequest, context: RouteContext)
 }
 
 export async function PATCH(request: Request | NextRequest, context: RouteContext) {
-  const auth = authorizeRequest(request, ['ADMIN', 'EDITOR']);
+  const auth = authorizeRequest(request, ['ADMIN']);
   if (!auth.authorized) {
     return NextResponse.json({ success: false, error: auth.error }, { status: auth.statusCode });
   }

@@ -581,6 +581,9 @@ export function getDatabase(): DatabaseSync {
   }
 
   instance = new DatabaseSync(dbPath);
+  instance.exec('PRAGMA journal_mode = WAL;');
+  instance.exec('PRAGMA synchronous = NORMAL;');
+  instance.exec('PRAGMA foreign_keys = ON;');
   instance.exec('PRAGMA busy_timeout = 5000;');
 
   initSchema(instance);

@@ -5,11 +5,14 @@ import Link from 'next/link';
 import { NAV_ITEMS, CLUB_CONTACT_INFO } from '../../data/navigation';
 import { SITE_CONTENT_DEFAULTS, type SiteContentMap } from '../../lib/site-content-defaults';
 
-export function Footer() {
+export function Footer({ initialContent }: { initialContent?: SiteContentMap }) {
   const currentYear = 2026;
-  const [content, setContent] = useState<SiteContentMap>(SITE_CONTENT_DEFAULTS);
+  const [content, setContent] = useState<SiteContentMap>(
+    initialContent ? { ...SITE_CONTENT_DEFAULTS, ...initialContent } : SITE_CONTENT_DEFAULTS
+  );
 
   useEffect(() => {
+    if (initialContent) return;
     let ignore = false;
     fetch('/api/content')
       .then(async (r) => {
@@ -25,7 +28,7 @@ export function Footer() {
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [initialContent]);
 
   const clubName = content.club_name || CLUB_CONTACT_INFO.clubName;
   const district = content.club_district || CLUB_CONTACT_INFO.district;

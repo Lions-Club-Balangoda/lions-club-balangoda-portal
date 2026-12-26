@@ -17,11 +17,28 @@ export async function GET(request: Request) {
     return auth.errorResponse;
   }
 
-  const applications = getVolunteerApplications(100, 0);
+  let limit = 50;
+  let offset = 0;
+
+  if (request && 'url' in request && request.url) {
+    const url = new URL(request.url);
+    const rawLimit = Number.parseInt(url.searchParams.get('limit') || '', 10);
+    const rawOffset = Number.parseInt(url.searchParams.get('offset') || '', 10);
+    if (Number.isFinite(rawLimit) && rawLimit > 0) {
+      limit = Math.min(rawLimit, 100);
+    }
+    if (Number.isFinite(rawOffset) && rawOffset >= 0) {
+      offset = rawOffset;
+    }
+  }
+
+  const applications = getVolunteerApplications(limit, offset);
 
   return NextResponse.json({
     success: true,
     count: applications.length,
+    limit,
+    offset,
     data: applications,
   });
 }

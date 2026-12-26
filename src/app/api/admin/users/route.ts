@@ -12,6 +12,7 @@
 
 import { NextResponse } from 'next/server.js';
 import { requireRole } from '../../../../lib/auth/guards.ts';
+import { getDatabase } from '../../../../lib/db.ts';
 
 const SYSTEM_USERS = [
   {
@@ -41,10 +42,42 @@ export async function GET(request: Request) {
     return auth.errorResponse;
   }
 
-  return NextResponse.json({
-    success: true,
-    data: SYSTEM_USERS,
-  });
+  try {
+    const db = getDatabase();
+    const rows = db
+      .prepare(
+        `SELECT
+          user_id AS userId,
+          username,
+          email,
+          full_name AS fullName,
+          role,
+          is_active AS isActive,
+          last_login_at AS lastLoginAt
+        FROM users
+        ORDER BY created_at DESC`
+      )
+      .all() as Array<{
+      userId: string;
+      username: string;
+      email: string;
+      fullName: string;
+      role: string;
+      isActive: number | boolean;
+      lastLoginAt: string | null;
+    }>;
+
+    return NextResponse.json({
+      success: true,
+      data:
+        rows.length > 0 ? rows.map((r) => ({ ...r, isActive: Boolean(r.isActive) })) : SYSTEM_USERS,
+    });
+  } catch {
+    return NextResponse.json({
+      success: true,
+      data: SYSTEM_USERS,
+    });
+  }
 }
 
 export async function POST(request: Request) {

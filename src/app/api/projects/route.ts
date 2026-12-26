@@ -19,21 +19,40 @@ export async function GET(request: Request | NextRequest) {
     let query = '';
     let category = 'ALL';
     let year = 'ALL';
+    let limitParam: number | null = null;
+    let offsetParam = 0;
 
     if (request && request.url) {
       const url = new URL(request.url);
       query = url.searchParams.get('q') || url.searchParams.get('query') || '';
       category = url.searchParams.get('category') || 'ALL';
       year = url.searchParams.get('year') || 'ALL';
+      const rawLimit = url.searchParams.get('limit');
+      const rawOffset = url.searchParams.get('offset');
+      if (rawLimit !== null) {
+        const parsedLimit = Number.parseInt(rawLimit, 10);
+        if (Number.isFinite(parsedLimit) && parsedLimit > 0) {
+          limitParam = Math.min(parsedLimit, 100);
+        }
+      }
+      if (rawOffset !== null) {
+        const parsedOffset = Number.parseInt(rawOffset, 10);
+        if (Number.isFinite(parsedOffset) && parsedOffset >= 0) {
+          offsetParam = parsedOffset;
+        }
+      }
     }
 
-    const projects = searchPublishedProjects({ query, category, year });
+    const allProjects = searchPublishedProjects({ query, category, year });
+    const projects =
+      limitParam !== null ? allProjects.slice(offsetParam, offsetParam + limitParam) : allProjects;
 
     return NextResponse.json(
       {
         success: true,
         data: projects,
         count: projects.length,
+        total: allProjects.length,
       },
       {
         status: 200,

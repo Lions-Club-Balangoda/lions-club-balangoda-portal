@@ -4,6 +4,8 @@ import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
+import { getSiteContentMap } from '../lib/site-content-repository.ts';
+import { SITE_CONTENT_DEFAULTS } from '../lib/site-content-defaults.ts';
 import { DEFAULT_OG_DESCRIPTION, getSiteUrl, SITE_NAME } from '../lib/seo.ts';
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -53,6 +55,13 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  let siteContent = SITE_CONTENT_DEFAULTS;
+  try {
+    siteContent = getSiteContentMap();
+  } catch {
+    // Fallback to defaults when DB is unavailable at build time
+  }
+
   return (
     <html
       lang="en"
@@ -70,7 +79,7 @@ export default function RootLayout({
           <Navbar />
         </Suspense>
         <main className="flex-1 flex flex-col">{children}</main>
-        <Footer />
+        <Footer initialContent={siteContent} />
       </body>
     </html>
   );
