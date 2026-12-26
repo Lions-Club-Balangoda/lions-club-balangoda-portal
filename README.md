@@ -154,6 +154,7 @@ Visit [http://localhost:3000](http://localhost:3000) to view the portal.
 - **API Reference:** [Docs/api-reference.md](Docs/api-reference.md)
 - **Operations & Handover Guide:** [Docs/operations-and-handover.md](Docs/operations-and-handover.md)
 - **Production Environment & Secrets:** [Docs/production-env-and-secrets.md](Docs/production-env-and-secrets.md)
+- **Domain, DNS & HTTPS/TLS Readiness (LBW-73):** [Docs/domain-dns-https-readiness.md](Docs/domain-dns-https-readiness.md)
 - **Rate-Limit Policy (LBW-53):** [Docs/rate-limit-policy.md](Docs/rate-limit-policy.md)
 - **Password Recovery Runbook (LBW-60):** [Docs/password-recovery-runbook.md](Docs/password-recovery-runbook.md)
 - **CSV Export Handoff (LBW-63):** [Docs/csv-export-handoff.md](Docs/csv-export-handoff.md)
