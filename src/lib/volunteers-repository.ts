@@ -356,7 +356,7 @@ export function getVolunteerApplicationById(
   applicationId: string,
   customDb?: DatabaseSync
 ): (VolunteerApplicationRecord & { adminNotes?: string | null }) | null {
-  const db = customDb || getActiveDb();
+  const db = getVolunteersDb(customDb);
   ensureVolunteerAdminNotesColumn(db);
   const row = db
     .prepare(
@@ -383,7 +383,7 @@ export function updateVolunteerApplication(
   updates: { status?: string; adminNotes?: string | null },
   customDb?: DatabaseSync
 ): (VolunteerApplicationRecord & { adminNotes?: string | null }) | null {
-  const db = customDb || getActiveDb();
+  const db = getVolunteersDb(customDb);
   const existing = getVolunteerApplicationById(applicationId, db);
   if (!existing) return null;
 
@@ -404,7 +404,7 @@ export function deleteVolunteerApplication(
   applicationId: string,
   customDb?: DatabaseSync
 ): boolean {
-  const db = customDb || getActiveDb();
+  const db = getVolunteersDb(customDb);
   const result = db
     .prepare('DELETE FROM volunteer_applications WHERE application_id = ?')
     .run(applicationId);

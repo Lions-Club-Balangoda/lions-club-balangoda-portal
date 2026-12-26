@@ -274,8 +274,9 @@ function SubmissionsContent() {
   }
 
   return (
-    <AdminShell user={user} title="Submissions & Inquiries">
+    <AdminShell user={user}>
       <div className="space-y-6">
+        <h1 className="text-2xl font-bold text-slate-900">Submissions &amp; Inquiries</h1>
         {/* Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="inline-flex rounded-xl bg-slate-200/70 p-1">
