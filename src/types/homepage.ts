@@ -83,3 +83,50 @@ export interface VerifiedImpactStatistic {
   displayOrder: number;
   provenance: ImpactStatisticProvenance;
 }
+
+/**
+ * Input payload for creating a homepage impact statistic via the Admin CMS (LBW-83).
+ */
+export interface ImpactStatisticCreateInput {
+  metricKey?: string;
+  label: string;
+  metricValue: number;
+  prefix?: string | null;
+  suffix?: string | null;
+  iconName?: string | null;
+  displayOrder?: number;
+  isActive?: boolean;
+  isVerified?: boolean;
+  sourceReference?: string | null;
+  reportingPeriod?: string | null;
+}
+
+/**
+ * Input payload for updating an existing homepage impact statistic via the Admin CMS (LBW-83).
+ */
+export interface ImpactStatisticUpdateInput {
+  metricKey?: string;
+  label?: string;
+  metricValue?: number;
+  prefix?: string | null;
+  suffix?: string | null;
+  iconName?: string | null;
+  displayOrder?: number;
+  isActive?: boolean;
+  isVerified?: boolean;
+  sourceReference?: string | null;
+  reportingPeriod?: string | null;
+}
+
+/**
+ * Input payload for reordering homepage impact statistics atomically (LBW-83).
+ */
+export interface ImpactStatisticReorderInput {
+  orderedIds: string[];
+}
+
+export interface ImpactStatisticValidationResult<T> {
+  isValid: boolean;
+  errors: Record<string, string>;
+  sanitizedData?: T;
+}
