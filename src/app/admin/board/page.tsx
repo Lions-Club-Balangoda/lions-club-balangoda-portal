@@ -4,8 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import type { UserRole } from '../../../types/rbac';
 import type { BoardTerm, ExecutiveMember, MemberStatus } from '../../../types/board';
-import { AdminSidebar } from '../../../components/admin/AdminSidebar';
-import { AdminHeader } from '../../../components/admin/AdminHeader';
+import { AdminShell } from '../../../components/admin/AdminShell';
 import { PlusIcon } from '../../../components/admin/AdminIcons';
 
 interface AuthSessionUser {
@@ -46,7 +45,6 @@ export default function AdminBoardPage() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<AuthSessionUser | null>(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
-  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   const [members, setMembers] = useState<ExecutiveMember[]>([]);
   const [terms, setTerms] = useState<BoardTerm[]>([]);
@@ -84,18 +82,20 @@ export default function AdminBoardPage() {
     async function checkAuth() {
       try {
         const res = await fetch('/api/auth/me');
+        if (!isMounted) return;
         if (!res.ok) {
           router.push('/admin/login?redirect=/admin/board');
           return;
         }
         const data = await res.json();
+        if (!isMounted) return;
         if (data.success && data.user) {
-          if (isMounted) setCurrentUser(data.user);
+          setCurrentUser(data.user);
         } else {
           router.push('/admin/login?redirect=/admin/board');
         }
       } catch {
-        router.push('/admin/login?redirect=/admin/board');
+        if (isMounted) router.push('/admin/login?redirect=/admin/board');
       } finally {
         if (isMounted) setIsLoadingAuth(false);
       }
@@ -328,22 +328,23 @@ export default function AdminBoardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      <AdminSidebar
-        role={currentUser.role}
-        currentPath="/admin/board"
-        isMobileOpen={isMobileNavOpen}
-        onCloseMobile={() => setIsMobileNavOpen(false)}
-      />
-
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
-        <AdminHeader
-          user={currentUser}
-          pageTitle="Executive Board"
-          onToggleMobile={() => setIsMobileNavOpen(true)}
-        />
-
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+    <AdminShell
+      user={currentUser}
+      currentPath="/admin/board"
+      pageTitle="Executive Board Directory"
+      pageSubtitle="Maintain board member records, designations, display order, and Lionistic terms."
+      headerActions={
+        <button
+          type="button"
+          onClick={openAddModal}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#7A0000] px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#5C0000] transition"
+        >
+          <PlusIcon className="w-4 h-4 text-[#F5B800]" />
+          Add Board Member
+        </button>
+      }
+    >
+      <div>
           {toast && (
             <div
               role="status"
@@ -356,24 +357,6 @@ export default function AdminBoardPage() {
               {toast.text}
             </div>
           )}
-
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">Executive Board Directory</h1>
-              <p className="text-sm text-slate-600 mt-1">
-                Maintain board member records, designations, display order, and Lionistic terms.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={openAddModal}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 transition"
-            >
-              <PlusIcon className="w-4 h-4" />
-              Add Board Member
-            </button>
-          </div>
 
           {/* Filters */}
           <div className="bg-white rounded-2xl border border-slate-200 p-4 mb-6 flex flex-col sm:flex-row gap-3">
@@ -498,7 +481,6 @@ export default function AdminBoardPage() {
               </div>
             </div>
           )}
-        </main>
       </div>
 
       {/* Add / Edit Modal */}
@@ -758,6 +740,6 @@ export default function AdminBoardPage() {
           </div>
         </div>
       )}
-    </div>
+    </AdminShell>
   );
 }
