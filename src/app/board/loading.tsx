@@ -2,7 +2,13 @@ import React from 'react';
 
 export default function BoardLoading() {
   return (
-    <div className="min-h-screen bg-zinc-50/70 py-10 px-4 sm:px-6 lg:px-8 font-sans dark:bg-black w-full max-w-full overflow-x-hidden">
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="min-h-screen bg-zinc-50/70 py-10 px-4 sm:px-6 lg:px-8 font-sans dark:bg-black w-full max-w-full overflow-x-hidden"
+    >
+      <span className="sr-only">Loading executive board directory...</span>
       <div className="mx-auto max-w-7xl w-full">
         {/* Header Skeleton */}
         <div className="mb-8 sm:mb-12 animate-pulse space-y-3">

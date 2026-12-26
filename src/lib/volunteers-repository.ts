@@ -343,3 +343,72 @@ export function getFilteredVolunteerApplications(
 
   return rows;
 }
+
+function ensureVolunteerAdminNotesColumn(db: DatabaseSync): void {
+  try {
+    db.exec('ALTER TABLE volunteer_applications ADD COLUMN admin_notes TEXT NULL');
+  } catch {
+    // Column already exists
+  }
+}
+
+export function getVolunteerApplicationById(
+  applicationId: string,
+  customDb?: DatabaseSync
+): (VolunteerApplicationRecord & { adminNotes?: string | null }) | null {
+  const db = getVolunteersDb(customDb);
+  ensureVolunteerAdminNotesColumn(db);
+  const row = db
+    .prepare(
+      `SELECT
+        application_id AS applicationId,
+        full_name AS fullName,
+        email,
+        phone_number AS phoneNumber,
+        area_of_interest AS areaOfInterest,
+        motivation_statement AS motivationStatement,
+        status,
+        admin_notes AS adminNotes,
+        submitted_at AS submittedAt,
+        updated_at AS updatedAt
+      FROM volunteer_applications
+      WHERE application_id = ?`
+    )
+    .get(applicationId) as
+    (VolunteerApplicationRecord & { adminNotes?: string | null }) | undefined;
+  return row ?? null;
+}
+
+export function updateVolunteerApplication(
+  applicationId: string,
+  updates: { status?: string; adminNotes?: string | null },
+  customDb?: DatabaseSync
+): (VolunteerApplicationRecord & { adminNotes?: string | null }) | null {
+  const db = getVolunteersDb(customDb);
+  const existing = getVolunteerApplicationById(applicationId, db);
+  if (!existing) return null;
+
+  const now = new Date().toISOString();
+  const nextStatus = updates.status ?? existing.status;
+  const nextNotes =
+    updates.adminNotes !== undefined ? updates.adminNotes : (existing.adminNotes ?? null);
+
+  db.prepare(
+    `UPDATE volunteer_applications
+     SET status = ?, admin_notes = ?, updated_at = ?
+     WHERE application_id = ?`
+  ).run(nextStatus, nextNotes, now, applicationId);
+
+  return getVolunteerApplicationById(applicationId, db);
+}
+
+export function deleteVolunteerApplication(
+  applicationId: string,
+  customDb?: DatabaseSync
+): boolean {
+  const db = getVolunteersDb(customDb);
+  const result = db
+    .prepare('DELETE FROM volunteer_applications WHERE application_id = ?')
+    .run(applicationId);
+  return Number(result.changes) > 0;
+}

@@ -29,3 +29,37 @@ html.dark body {
   background-color: #0b1120;
   color: #f8fafc;
 }
+
+/* Subtle Page Transitions & Scroll Animations (LBW-90) */
+@keyframes lbwFadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  main {
+    animation: lbwFadeSlideIn 220ms ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  main,
+  .scroll-reveal {
+    animation: none !important;
+    transition: none !important;
+  }
+}

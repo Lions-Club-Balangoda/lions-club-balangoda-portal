@@ -2,7 +2,13 @@ import React from 'react';
 
 export default function NewsLoading() {
   return (
-    <div className="min-h-screen bg-zinc-50/60 dark:bg-black py-12 px-4 sm:px-6 lg:px-8 font-sans">
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+      className="min-h-screen bg-zinc-50/60 dark:bg-black py-12 px-4 sm:px-6 lg:px-8 font-sans"
+    >
+      <span className="sr-only">Loading news and announcements...</span>
       <div className="mx-auto max-w-7xl animate-pulse space-y-8">
         {/* Header Skeleton */}
         <div className="space-y-3">
