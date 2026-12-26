@@ -10,8 +10,10 @@
  *   - AC5: No stack traces or SQL details in error responses
  */
 
+import crypto from 'node:crypto';
 import { NextResponse } from 'next/server.js';
 import { requireRole } from '../../../../lib/auth/guards.ts';
+import { hashPassword, validatePasswordPolicy } from '../../../../lib/auth/password.ts';
 import { getDatabase } from '../../../../lib/db.ts';
 
 const SYSTEM_USERS = [
@@ -87,12 +89,52 @@ export async function POST(request: Request) {
   }
 
   try {
-    const body = await request.json();
-    const { username, email, fullName, role } = body;
+    const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json(
+        { success: false, error: 'ValidationError', message: 'Invalid JSON request body.' },
+        { status: 400 }
+      );
+    }
+
+    const username = typeof body.username === 'string' ? body.username.trim() : '';
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const fullName = typeof body.fullName === 'string' ? body.fullName.trim() : '';
+    const role = body.role;
+    const rawPassword = typeof body.password === 'string' ? body.password : undefined;
 
     if (!username || !email || !fullName || !role) {
       return NextResponse.json(
         { success: false, error: 'ValidationError', message: 'All user fields are required.' },
+        { status: 400 }
+      );
+    }
+
+    if (!/^[a-zA-Z0-9_.-]{3,64}$/.test(username)) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'ValidationError',
+          message: 'Username must be 3-64 characters (letters, numbers, _, ., -).',
+        },
+        { status: 400 }
+      );
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      return NextResponse.json(
+        { success: false, error: 'ValidationError', message: 'Please provide a valid email.' },
+        { status: 400 }
+      );
+    }
+
+    if (fullName.length > 120) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'ValidationError',
+          message: 'Full name must be 120 characters or fewer.',
+        },
         { status: 400 }
       );
     }
@@ -104,11 +146,50 @@ export async function POST(request: Request) {
       );
     }
 
+    if (rawPassword !== undefined) {
+      const policy = validatePasswordPolicy(rawPassword);
+      if (!policy.valid) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: 'ValidationError',
+            message: policy.errors[0] || 'Password does not meet security requirements.',
+          },
+          { status: 400 }
+        );
+      }
+    }
+
+    const db = getDatabase();
+    const existing = db
+      .prepare('SELECT user_id FROM users WHERE LOWER(email) = ? OR LOWER(username) = ? LIMIT 1')
+      .get(email, username.toLowerCase()) as { user_id: string } | undefined;
+
+    if (existing) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Conflict',
+          message: 'An officer account with this email or username already exists.',
+        },
+        { status: 409 }
+      );
+    }
+
+    const userId = `usr_${crypto.randomUUID()}`;
+    const initialPassword = rawPassword ?? crypto.randomBytes(24).toString('base64url');
+    const passwordHash = await hashPassword(initialPassword);
+
+    db.prepare(
+      `INSERT INTO users (user_id, username, email, password_hash, full_name, role, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, 1)`
+    ).run(userId, username, email, passwordHash, fullName, role);
+
     const newUser = {
-      userId: `usr_${Date.now()}`,
-      username: username.trim(),
-      email: email.trim().toLowerCase(),
-      fullName: fullName.trim(),
+      userId,
+      username,
+      email,
+      fullName,
       role,
       isActive: true,
       lastLoginAt: null,
