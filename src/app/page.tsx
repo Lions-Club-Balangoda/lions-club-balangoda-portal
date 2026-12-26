@@ -7,6 +7,7 @@ import { ServicePillarsSection } from '../components/home/ServicePillarsSection'
 import { MissionVisionSection } from '../components/home/MissionVisionSection';
 import { HistorySection } from '../components/home/HistorySection';
 import { getVerifiedImpactStatistics } from '../lib/impact-statistics-repository';
+import { getSiteContentMap } from '../lib/site-content-repository';
 
 export const metadata: Metadata = {
   title: 'Lions Club of Balangoda | District 306 Sri Lanka - We Serve',
@@ -28,25 +29,37 @@ async function VerifiedImpactMetricsLoader() {
   return <ImpactMetricsSection metrics={metrics} />;
 }
 
-export default function HomePage() {
+async function LiveHomeContent() {
+  await connection();
+  const content = getSiteContentMap();
   return (
-    <div className="flex flex-col flex-1 w-full bg-white text-slate-900 dark:bg-[#0B1120] dark:text-white transition-colors">
-      {/* 1. Full-Bleed Deep Maroon Hero */}
-      <HeroSection />
-
-      {/* 2. About / Mission & Vision Split (sabraleos.org rhythm) */}
-      <MissionVisionSection />
-
-      {/* 3. Verified Community Impact Milestones (hidden if empty) */}
+    <>
+      <HeroSection content={content} />
+      <MissionVisionSection content={content} />
       <Suspense fallback={null}>
         <VerifiedImpactMetricsLoader />
       </Suspense>
-
-      {/* 4. Four Core Humanitarian Service Pillars */}
       <ServicePillarsSection />
+      <HistorySection content={content} />
+    </>
+  );
+}
 
-      {/* 5. Balangoda Charter Heritage & Deep Maroon Highlight Band */}
-      <HistorySection />
+export default function HomePage() {
+  return (
+    <div className="flex flex-col flex-1 w-full bg-white text-slate-900 dark:bg-[#0B1120] dark:text-white transition-colors">
+      <Suspense
+        fallback={
+          <>
+            <HeroSection />
+            <MissionVisionSection />
+            <ServicePillarsSection />
+            <HistorySection />
+          </>
+        }
+      >
+        <LiveHomeContent />
+      </Suspense>
     </div>
   );
 }

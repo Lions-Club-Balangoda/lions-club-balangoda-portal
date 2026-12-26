@@ -5,8 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { UserRole } from '../../../types/rbac';
 import type { Project, ContentStatus } from '../../../types/project';
-import { AdminSidebar } from '../../../components/admin/AdminSidebar';
-import { AdminHeader } from '../../../components/admin/AdminHeader';
+import { AdminShell } from '../../../components/admin/AdminShell';
 import { PlusIcon } from '../../../components/admin/AdminIcons';
 
 interface AuthSessionUser {
@@ -29,7 +28,6 @@ export default function AdminProjectsListPage() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<AuthSessionUser | null>(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
-  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   const [projects, setProjects] = useState<Project[]>([]);
   const [isLoadingProjects, setIsLoadingProjects] = useState(true);
@@ -56,18 +54,20 @@ export default function AdminProjectsListPage() {
     async function checkAuth() {
       try {
         const res = await fetch('/api/auth/me');
+        if (!isMounted) return;
         if (!res.ok) {
           router.push('/admin/login?redirect=/admin/projects');
           return;
         }
         const data = await res.json();
+        if (!isMounted) return;
         if (data.success && data.user) {
-          if (isMounted) setCurrentUser(data.user);
+          setCurrentUser(data.user);
         } else {
           router.push('/admin/login?redirect=/admin/projects');
         }
       } catch {
-        router.push('/admin/login?redirect=/admin/projects');
+        if (isMounted) router.push('/admin/login?redirect=/admin/projects');
       } finally {
         if (isMounted) setIsLoadingAuth(false);
       }
@@ -214,22 +214,22 @@ export default function AdminProjectsListPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
-      <AdminSidebar
-        role={currentUser.role}
-        currentPath="/admin/projects"
-        isMobileOpen={isMobileNavOpen}
-        onCloseMobile={() => setIsMobileNavOpen(false)}
-      />
-
-      <div className="flex-1 flex flex-col min-w-0 lg:pl-64">
-        <AdminHeader
-          user={currentUser}
-          pageTitle="Projects"
-          onToggleMobile={() => setIsMobileNavOpen(true)}
-        />
-
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+    <AdminShell
+      user={currentUser}
+      currentPath="/admin/projects"
+      pageTitle="Community Projects"
+      pageSubtitle="List, publish, unpublish, edit, and delete club service projects."
+      headerActions={
+        <Link
+          href="/admin/projects/create"
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#7A0000] px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-sm hover:bg-[#5C0000] transition"
+        >
+          <PlusIcon className="w-4 h-4 text-[#F5B800]" />
+          New Project
+        </Link>
+      }
+    >
+      <div>
           {toast && (
             <div
               role="status"
@@ -242,23 +242,6 @@ export default function AdminProjectsListPage() {
               {toast.text}
             </div>
           )}
-
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-            <div>
-              <h1 className="text-2xl font-bold text-slate-900">Community Projects</h1>
-              <p className="text-sm text-slate-600 mt-1">
-                List, publish, unpublish, edit, and delete club service projects.
-              </p>
-            </div>
-            <Link
-              href="/admin/projects/create"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-blue-800 transition"
-            >
-              <PlusIcon className="w-4 h-4" />
-              New Project
-            </Link>
-          </div>
 
           {/* Search, Filter & Sort */}
           <div className="bg-white rounded-2xl border border-slate-200 p-4 mb-6 flex flex-col sm:flex-row gap-3">
@@ -377,7 +360,6 @@ export default function AdminProjectsListPage() {
               </div>
             </div>
           )}
-        </main>
       </div>
 
       {/* Explicit Delete Confirmation Dialog */}
@@ -420,6 +402,6 @@ export default function AdminProjectsListPage() {
           </div>
         </div>
       )}
-    </div>
+    </AdminShell>
   );
 }

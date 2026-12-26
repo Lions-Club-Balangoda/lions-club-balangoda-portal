@@ -6,8 +6,7 @@ import { useRouter } from 'next/navigation';
 import type { UserRole } from '../../../types/rbac';
 import type { NewsItem } from '../../../types/news';
 import { isNewsItemExpired } from '../../../lib/news';
-import { AdminSidebar } from '../../../components/admin/AdminSidebar';
-import { AdminHeader } from '../../../components/admin/AdminHeader';
+import { AdminShell } from '../../../components/admin/AdminShell';
 import { PlusIcon } from '../../../components/admin/AdminIcons';
 import { DeleteConfirmModal, UnpublishConfirmModal } from '../../../components/admin/NewsModals';
 
@@ -23,7 +22,6 @@ export default function AdminNewsListPage() {
   const router = useRouter();
   const [currentUser, setCurrentUser] = useState<AuthSessionUser | null>(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
-  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   // News state
   const [newsList, setNewsList] = useState<NewsItem[]>([]);
@@ -62,18 +60,20 @@ export default function AdminNewsListPage() {
     async function checkAuth() {
       try {
         const res = await fetch('/api/auth/me');
+        if (!isMounted) return;
         if (!res.ok) {
           router.push('/admin/login?redirect=/admin/news');
           return;
         }
         const data = await res.json();
+        if (!isMounted) return;
         if (data.success && data.user) {
-          if (isMounted) setCurrentUser(data.user);
+          setCurrentUser(data.user);
         } else {
           router.push('/admin/login?redirect=/admin/news');
         }
       } catch {
-        router.push('/admin/login?redirect=/admin/news');
+        if (isMounted) router.push('/admin/login?redirect=/admin/news');
       } finally {
         if (isMounted) setIsLoadingAuth(false);
       }
@@ -265,47 +265,24 @@ export default function AdminNewsListPage() {
   const isAdmin = currentUser?.role === 'ADMIN';
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex flex-col md:flex-row">
-      {/* Sidebar */}
-      <AdminSidebar
-        role={currentUser?.role}
-        currentPath="/admin/news"
-        isMobileOpen={isMobileNavOpen}
-        onCloseMobile={() => setIsMobileNavOpen(false)}
-      />
-
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <AdminHeader
-          user={currentUser}
-          pageTitle="Club News & Announcements"
-          onToggleMobile={() => setIsMobileNavOpen((prev) => !prev)}
-          onSignOut={handleSignOut}
-        />
-
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
-          {/* Header & New Article CTA */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-zinc-900 dark:text-white tracking-tight">
-                Club News & Announcements
-              </h2>
-              <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
-                Manage club news, press releases, and priority announcements shown on the public
-                portal.
-              </p>
-            </div>
-
-            <Link
-              href="/admin/news/create"
-              data-testid="create-news-button"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-blue-950 font-bold text-sm shadow-sm transition-all focus:outline-none focus:ring-2 focus:ring-amber-500 focus:ring-offset-2 shrink-0"
-            >
-              <PlusIcon className="w-5 h-5 stroke-[2.5]" />
-              <span>+ New Article</span>
-            </Link>
-          </div>
-
+    <AdminShell
+      user={currentUser}
+      currentPath="/admin/news"
+      pageTitle="Club News & Announcements"
+      pageSubtitle="Manage club news, press releases, and priority announcements shown on the public portal."
+      onSignOut={handleSignOut}
+      headerActions={
+        <Link
+          href="/admin/news/create"
+          data-testid="create-news-button"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#F5B800] hover:bg-[#E0A800] text-[#4A0000] font-extrabold text-xs sm:text-sm shadow-sm transition-all shrink-0"
+        >
+          <PlusIcon className="w-4 h-4 stroke-[2.5]" />
+          <span>+ New Article</span>
+        </Link>
+      }
+    >
+      <div>
           {/* Toast Notification Banner */}
           {toastMessage && (
             <div
@@ -597,7 +574,6 @@ export default function AdminNewsListPage() {
               </div>
             )}
           </div>
-        </main>
       </div>
 
       {/* SCR-19: Delete Confirmation Modal */}
@@ -627,6 +603,6 @@ export default function AdminNewsListPage() {
           setUnpublishError(null);
         }}
       />
-    </div>
+    </AdminShell>
   );
 }
