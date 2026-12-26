@@ -126,13 +126,32 @@ function SubmissionsContent() {
 
   useEffect(() => {
     if (!user) return;
-    void loadData(user);
+    let ignore = false;
+    (async () => {
+      try {
+        const volRes = await fetch('/api/admin/submissions/volunteers');
+        if (!ignore && volRes.ok) {
+          const d = await volRes.json();
+          if (Array.isArray(d.data)) setVolunteers(d.data);
+        }
+        if (user.role === 'ADMIN') {
+          const inqRes = await fetch('/api/admin/submissions/inquiries');
+          if (!ignore && inqRes.ok) {
+            const d = await inqRes.json();
+            if (Array.isArray(d.data)) setInquiries(d.data);
+          }
+        }
+      } catch {
+        if (!ignore) showToast('Failed to load submissions.', 'error');
+      } finally {
+        if (!ignore) setLoading(false);
+      }
+    })();
+    return () => {
+      ignore = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
-
-  useEffect(() => {
-    setPage(1);
-  }, [tab, search, statusFilter, dateFrom, dateTo]);
 
   const matchesDateRange = (isoDate?: string) => {
     if (!isoDate) return true;
@@ -308,13 +327,19 @@ function SubmissionsContent() {
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Search name, email, or topic..."
             className="rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-900 focus:outline-none"
           />
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={(e) => {
+              setStatusFilter(e.target.value);
+              setPage(1);
+            }}
             aria-label="Filter by status"
             className="rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:border-blue-900 focus:outline-none"
           >
@@ -326,14 +351,20 @@ function SubmissionsContent() {
           <input
             type="date"
             value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
+            onChange={(e) => {
+              setDateFrom(e.target.value);
+              setPage(1);
+            }}
             aria-label="From date"
             className="rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-900 focus:outline-none"
           />
           <input
             type="date"
             value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
+            onChange={(e) => {
+              setDateTo(e.target.value);
+              setPage(1);
+            }}
             aria-label="To date"
             className="rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-blue-900 focus:outline-none"
           />

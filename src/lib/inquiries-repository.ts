@@ -448,7 +448,7 @@ export function getGeneralInquiryById(
   inquiryId: string,
   customDb?: DatabaseSync
 ): GeneralInquiryRecord | null {
-  const db = getDb(customDb);
+  const db = customDb || defaultInquiriesDb || getDatabase();
   const row = db
     .prepare(
       `SELECT
@@ -479,7 +479,7 @@ export function updateGeneralInquiry(
   updates: { status?: InquiryStatus; internalNotes?: string | null },
   customDb?: DatabaseSync
 ): GeneralInquiryRecord | null {
-  const db = getDb(customDb);
+  const db = customDb || defaultInquiriesDb || getDatabase();
   const existing = getGeneralInquiryById(inquiryId, db);
   if (!existing) return null;
 
@@ -503,7 +503,7 @@ export function deleteGeneralInquiry(
   inquiryId: string,
   customDb?: DatabaseSync
 ): boolean {
-  const db = getDb(customDb);
+  const db = customDb || defaultInquiriesDb || getDatabase();
   const result = db
     .prepare('DELETE FROM general_inquiries WHERE inquiry_id = ?')
     .run(inquiryId);
